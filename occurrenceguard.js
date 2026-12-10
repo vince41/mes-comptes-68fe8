@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-// V0.5.43 - Identité d'échéance indépendante du montant.
+// V0.5.44 - Indexation des échéances et nettoyage uniquement si nécessaire.
 const api=(function factory(){
   const str=v=>String(v??'').trim();
   const norm=v=>str(v).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ');
@@ -33,30 +33,67 @@ const api=(function factory(){
     if((generated(a)||generated(b))&&(a.recurring||b.recurring)&&!ga&&!gb&&!ca&&!cb&&ia>0&&ia===ib&&total(a)>0&&total(a)===total(b)&&norm(a.label)&&norm(a.label)===norm(b.label)&&owner(a)===owner(b)&&str(a.paymentMethod)===str(b.paymentMethod))return true;
     return false;
   }
+  // Index inversé des seules identités pouvant correspondre à same().
+  // Les achats ordinaires ne sont plus comparés à tout leur mois.
+  function candidateKeys(t){
+    if(!t)return [];
+    const scope=JSON.stringify([month(t),str(t.type)])+'|';
+    const keys=[],id=str(t.id),c=credit(t),g=group(t),r=sourceRow(t),i=index(t);
+    if(id)keys.push(scope+'id:'+id);
+    if(c)keys.push(scope+'credit:'+c);
+    if(g)keys.push(scope+'group:'+g);
+    if(r)keys.push(scope+'source:'+JSON.stringify([r,norm(t.label)]));
+    if(i>0)keys.push(scope+'legacy:'+JSON.stringify([i,norm(t.label)]));
+    return keys;
+  }
+  function makeIndex(){
+    const map=new Map();
+    function add(entry){
+      for(const key of candidateKeys(entry.row)){
+        let set=map.get(key);
+        if(!set){set=new Set();map.set(key,set);}
+        set.add(entry);
+      }
+    }
+    function candidates(t){
+      const all=new Set();
+      for(const key of candidateKeys(t)){
+        const set=map.get(key);if(set)for(const e of set)all.add(e);
+      }
+      return [...all].sort((a,b)=>a.order-b.order);
+    }
+    return {add,candidates};
+  }
   function cleanRows(rows){
     if(!Array.isArray(rows))return [];
-    const buckets=new Map(),keep=[];
+    const lookup=makeIndex(),keep=[];
     for(const t of rows){
-      const k=month(t)+'|'+str(t?.type),bucket=buckets.get(k)||[];
       let dropped=false;
-      for(const entry of bucket){
+      for(const entry of lookup.candidates(t)){
         if(!same(entry.row,t))continue;
         const old=entry.row,sameId=!!str(old.id)&&str(old.id)===str(t.id);
         const explicit=!!(credit(old)&&credit(old)===credit(t)||group(old)&&group(old)===group(t));
-        // Deux débits avec IDs distincts : conserver les deux.
         if(!sameId&&paid(old)&&paid(t))continue;
         if(!sameId&&!explicit&&!generated(old)&&!generated(t))continue;
         if(!sameId&&paid(old)!==paid(t)&&!explicit&&!generated(paid(old)?t:old))continue;
-        if(paid(t)&&!paid(old)||paid(t)===paid(old)&&(old.projected&&!t.projected||!!old.projected===!!t.projected&&(sameId||str(t.id)<str(old.id))))entry.row=t;
+        if(paid(t)&&!paid(old)||paid(t)===paid(old)&&(old.projected&&!t.projected||!!old.projected===!!t.projected&&(sameId||str(t.id)<str(old.id)))){
+          entry.row=t;
+          lookup.add(entry);
+        }
         dropped=true;break;
       }
-      if(!dropped){const entry={row:t};bucket.push(entry);buckets.set(k,bucket);keep.push(entry);}
+      if(!dropped){const entry={row:t,order:keep.length};keep.push(entry);lookup.add(entry);}
     }
     return keep.map(e=>e.row);
   }
   function filterProjections(projections,stored){
-    const real=(stored||[]).filter(t=>!t?.projected),out=[];
-    for(const p of projections||[]){if(!real.some(t=>same(p,t))&&!out.some(t=>same(p,t)))out.push(p);}
+    const lookup=makeIndex(),out=[];
+    let order=0;
+    for(const t of stored||[])if(!t?.projected)lookup.add({row:t,order:order++});
+    for(const p of projections||[]){
+      if(lookup.candidates(p).some(e=>same(p,e.row)))continue;
+      out.push(p);lookup.add({row:p,order:order++});
+    }
     return out;
   }
   return {same,cleanRows,filterProjections,paid,index,total};
@@ -64,17 +101,22 @@ const api=(function factory(){
 if(typeof module!=='undefined'&&module.exports){module.exports=api;return;}
 const oldProjected=projectedTransactions;
 projectedTransactions=function(m){return api.filterProjections(oldProjected(m),(state.transactions||[]).filter(t=>t.month===m));};
-function repairState(){
-  const before=state.transactions||[],after=api.cleanRows(before);
+let lastRows=null,lastLength=-1;
+function repairState(force=false){
+  const before=state.transactions||[];
+  if(!force&&before===lastRows&&before.length===lastLength)return false;
+  const after=api.cleanRows(before);
+  lastRows=before;lastLength=before.length;
   if(after.length===before.length)return false;
   try{const backup='mes-comptes-backup-before-occurrence-repair-v0543';if(!localStorage.getItem(backup))localStorage.setItem(backup,JSON.stringify({at:new Date().toISOString(),state}));}catch(e){}
   state.transactions=after;
+  lastRows=after;lastLength=after.length;
   try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}
   return true;
 }
 window.MesComptesOccurrences={...api,repairState};
 const oldSave=save;
-save=function(){repairState();return oldSave.apply(this,arguments);};
+save=function(){repairState(true);return oldSave.apply(this,arguments);};
 const oldRender=render;
 render=function(){repairState();return oldRender.apply(this,arguments);};
 repairState();

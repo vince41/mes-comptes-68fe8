@@ -4,6 +4,31 @@
 const monthNow=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;};
 const cash=n=>round(Number(n)||0);
 const average=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:0;
+// Cache éphémère, limité à un calcul synchrone de prévisions.
+// Aucune valeur n'est réutilisée après une modification ou un changement d'écran.
+let activeForecastCache=null;
+function withForecastCache(fn){
+  if(activeForecastCache)return fn();
+  activeForecastCache={summaries:new Map(),cycles:new Map(),breakdowns:new Map()};
+  try{return fn();}finally{activeForecastCache=null;}
+}
+const uncachedSummary=summary;
+summary=function(m,stack){
+  const cache=activeForecastCache?.summaries;
+  if(!cache||stack?.has(m))return uncachedSummary.apply(this,arguments);
+  if(cache.has(m))return cache.get(m);
+  const result=uncachedSummary.apply(this,arguments);
+  cache.set(m,result);return result;
+};
+const uncachedCardCycleTotal=cardCycleTotal;
+cardCycleTotal=function(m,who){
+  const cache=activeForecastCache?.cycles;
+  if(!cache)return uncachedCardCycleTotal.apply(this,arguments);
+  const key=JSON.stringify([m,who]);
+  if(!cache.has(key))cache.set(key,uncachedCardCycleTotal.apply(this,arguments));
+  return cache.get(key);
+};
+
 function lastClosedDebitMonth(owner){
   const m=monthNow();
   const preceding=prevMonth(m);
@@ -36,6 +61,8 @@ function isCardInstallment(t){
     || /\b[1-9]\d?\s*\/\s*(?:[23456789]|1[012])\b/.test(text);
 }
 function monthCardBreakdown(m){
+  const cache=activeForecastCache?.breakdowns;
+  if(cache?.has(m))return cache.get(m);
   const ex=summary(m).ex||[];
   let installments=0,ordinary=0,total=0;
   for(const t of ex){
@@ -45,7 +72,8 @@ function monthCardBreakdown(m){
     else ordinary+=amount;
     total+=amount;
   }
-  return {month:m,total:cash(total),installments:cash(installments),ordinary:cash(ordinary)};
+  const row={month:m,total:cash(total),installments:cash(installments),ordinary:cash(ordinary)};
+  cache?.set(m,row);return row;
 }
 function typicalCbRange(){
   const cfg=state.settings||{};
@@ -90,7 +118,8 @@ function cbTendency(m){
   return {ordinaryBudget:normal,trend,history,range,samples:history.length,
     historicalInstallments:cash(historicalInstallments)};
 }
-function cardEstimate(m){
+function cardEstimate(m){return withForecastCache(()=>computeCardEstimate(m));}
+function computeCardEstimate(m){
   const owners={},ownerKnown={};let known=0;
   for(const who of ['Vincent','Lili']){
     const hist=completedHistory(m,who),mean=cash(average(hist));
@@ -127,7 +156,8 @@ function cardEstimate(m){
     scheduledInstallments:scheduled,alreadyOrdinary,typicalBounds:trend.range,
     historicalInstallments:trend.historicalInstallments};
 }
-function estimatedMonth(m,cache=new Map(),level=0){
+function estimatedMonth(m,cache=new Map(),level=0){return withForecastCache(()=>computeEstimatedMonth(m,cache,level));}
+function computeEstimatedMonth(m,cache,level){
   if(cache.has(m))return cache.get(m);
   const s=summary(m),cards=cardEstimate(m),today=monthNow();
   if(m<today||level>60){
@@ -141,7 +171,8 @@ function estimatedMonth(m,cache=new Map(),level=0){
   const result={month:m,realStart:s.start,start:cash(start),bookEnd:s.forecast,end,missing,cards};
   cache.set(m,result);return result;
 }
-function adviceForMonth(m){
+function adviceForMonth(m){return withForecastCache(()=>computeAdviceForMonth(m));}
+function computeAdviceForMonth(m){
   const cache=new Map();
   const thisMonth=estimatedMonth(m,cache);
   const forward=[thisMonth,estimatedMonth(nextMonth(m),cache),estimatedMonth(addMonths(m,2),cache)];

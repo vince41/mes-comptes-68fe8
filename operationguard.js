@@ -65,12 +65,16 @@ effectiveTransactions=function(m){
   const base=oldEffective(m).filter(t=>!isDeleted(t));
   // Uniquement pour une opération existante explicitement restaurée :
   // réinjecter dans l'affichage si un ancien filtre la masque encore.
+  // Les lignes persistées sont déjà dédoublonnées au chargement, à la
+  // sauvegarde et à la synchronisation. Les projections le sont à la source.
+  if(!state.operationRestorations?.length)return base;
+  let injected=false;
   const ids=new Set(base.map(t=>String(t.id||'')));
   for(const t of state.transactions||[]){
     if(t?.type!=='expense'||t.month!==m||!restorationTime(t)||isDeleted(t)||ids.has(String(t.id||'')))continue;
-    base.push(t);ids.add(String(t.id||''));
+    base.push(t);ids.add(String(t.id||''));injected=true;
   }
-  return window.MesComptesOccurrences?.cleanRows(base)||base;
+  return injected?(window.MesComptesOccurrences?.cleanRows(base)||base):base;
 };
 const oldProjected=projectedTransactions;
 projectedTransactions=function(m){return oldProjected(m).filter(t=>!isDeleted(t));};
