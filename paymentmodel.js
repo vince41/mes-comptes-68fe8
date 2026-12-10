@@ -295,11 +295,9 @@ function persist(){
   try{state.transactions=categorizeTransactions(state.transactions);}catch(e){}
   try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}
 }
-function editTargets(t){
+function editTargets(t,beforeIds){
   if(!t)return[];
-  if(t.seriesId)return (state.transactions||[]).filter(x=>x.seriesId===t.seriesId);
-  if(t.installmentGroup)return (state.transactions||[]).filter(x=>x.installmentGroup===t.installmentGroup);
-  return[t];
+  return [t,...(state.transactions||[]).filter(x=>x.id!==t.id&&!beforeIds.has(x.id)&&((t.seriesId&&x.seriesId===t.seriesId)||(t.installmentGroup&&x.installmentGroup===t.installmentGroup)))];
 }
 
 ensureUI();
@@ -385,7 +383,7 @@ if(saveBtn){
       let targets=[];
       if(editId){
         const t=(state.transactions||[]).find(x=>x.id===editId);
-        targets=editTargets(t);
+        targets=editTargets(t,beforeIds);
       }else{
         targets=(state.transactions||[]).filter(t=>!beforeIds.has(t.id)&&t.type==='expense');
       }

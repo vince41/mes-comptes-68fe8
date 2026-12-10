@@ -100,6 +100,7 @@ $('saveTx').onclick=function(e){
     if(!confirm('Cette échéance était prévue en '+t.month+' et sera déplacée vers '+newDebitMonth+
       '. Confirmer ce changement de mois ?'))return;
   }
+  const wasFullyPaid=t.type==='expense'&&Number(t.amount)>0&&expenseRemaining(t)<=0;
   t.label=label;t.amount=amount;t.date=$('date').value;t.month=newDebitMonth;
   if(type==='income'){
     t.incomeStatus=$('incomeStatus').value;
@@ -109,11 +110,12 @@ $('saveTx').onclick=function(e){
   t.paymentMethod=$('paymentMethod').value;t.owner=owner;t.note=$('note').value.trim();
   t.category=$('category').value.trim()||autoCategory(t);
   if(!applySplits(t,amount,owner))return;
-  if(expenseDebited(t)>amount)t.debitedAmount=amount;
+  if(wasFullyPaid||expenseDebited(t)>amount)t.debitedAmount=amount;
   const first=$('debitMonth').value||state.currentMonth;
   const wantsInstall=$('installBox').checked,wantsRepeat=$('repeatBox').checked;
-  if(wantsInstall&&!t.installmentGroup){makeInstallments(t,Math.max(2,Number($('installCount').value||2)),first);}
-  else if(wantsRepeat&&!t.recurring){makeRecurring(t,Math.max(2,Number($('repeatCount').value||12)),first);}
+  const existingOccurrence=!!(t.installmentGroup||t.seriesId||t.creditProjection||Number(t.installmentCount)>1||Number(t.seriesCount)>1||String(t.id||'').startsWith('auto-credit-'));
+  if(!existingOccurrence&&wantsInstall){makeInstallments(t,Math.max(2,Number($('installCount').value||2)),first);}
+  else if(!existingOccurrence&&wantsRepeat&&!t.recurring){makeRecurring(t,Math.max(2,Number($('repeatCount').value||12)),first);}
   $('txDialog').close();save();
 };
 

@@ -70,7 +70,7 @@ effectiveTransactions=function(m){
     if(t?.type!=='expense'||t.month!==m||!restorationTime(t)||isDeleted(t)||ids.has(String(t.id||'')))continue;
     base.push(t);ids.add(String(t.id||''));
   }
-  return base;
+  return window.MesComptesOccurrences?.cleanRows(base)||base;
 };
 const oldProjected=projectedTransactions;
 projectedTransactions=function(m){return oldProjected(m).filter(t=>!isDeleted(t));};

@@ -98,6 +98,7 @@ function cloneStateForSync(){
   let copy={};
   try{copy=JSON.parse(JSON.stringify(state||{}));}catch(e){}
   delete copy.currentMonth;
+  if(Array.isArray(copy.transactions))copy.transactions=window.MesComptesOccurrences?.cleanRows(copy.transactions)||copy.transactions;
   return copy;
 }
 function buildBundle(){
@@ -156,7 +157,10 @@ function mergeRemoteState(incoming,local,mergePending){
   const removed=new Set(remote.operationTombstones
     .filter(t=>!(restoredAt.get(String(t.id||''))>(Date.parse(t.at)||0)))
     .map(t=>String(t.id||'')).filter(Boolean));
-  if(Array.isArray(remote.transactions))remote.transactions=remote.transactions.filter(t=>!removed.has(String(t.id||'')));
+  if(Array.isArray(remote.transactions)){
+    remote.transactions=remote.transactions.filter(t=>!removed.has(String(t.id||'')));
+    remote.transactions=window.MesComptesOccurrences?.cleanRows(remote.transactions)||remote.transactions;
+  }
   return remote;
 }
 function applyBundle(bundle,mergePending=false){

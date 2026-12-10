@@ -52,6 +52,7 @@ function markPassed(t,today){
   return true;
 }
 function runDue(renderAfter){
+  window.MesComptesOccurrences?.repairState();
   const today=localToday();
   let changed=false;
   for(const t of state.transactions||[]){
@@ -137,9 +138,7 @@ saveBtn.onclick=function(e){
   if(editId){
     const t=state.transactions.find(x=>x.id===editId);
     if(t){
-      if(t.seriesId)rows=state.transactions.filter(x=>x.seriesId===t.seriesId);
-      else if(t.installmentGroup)rows=state.transactions.filter(x=>x.installmentGroup===t.installmentGroup);
-      else rows=[t];
+      rows=[t,...state.transactions.filter(x=>!before.has(x.id)&&x.id!==t.id&&((t.seriesId&&x.seriesId===t.seriesId)||(t.installmentGroup&&x.installmentGroup===t.installmentGroup)))];
     }
   }else rows=state.transactions.filter(t=>!before.has(t.id));
   if(!rows.length)return;

@@ -138,8 +138,9 @@ function remainingText(t,totalOverride=0){
 }
 function appendRemainingMeta(base,t){
   const txt=remainingText(t);
-  if(!txt||String(base||'').includes(txt))return base;
-  return [base,txt].filter(Boolean).join(' · ');
+  if(!txt)return base;
+  const cleanBase=String(base||'').replace(/(?:\s*·\s*)?Échéance \d+\/\d+\s*·\s*\d+ échéances? restantes?/gi,'');
+  return [cleanBase,txt].filter(Boolean).join(' · ');
 }
 
 function ensureDialog(){
@@ -345,6 +346,9 @@ function captureLongSeriesSave(){
   const desired=Math.floor(n(count.value));
   if(desired<1||desired>MAX_LONG_SERIES_MONTHS)return;
   const editId=document.getElementById('editId')?.value||'';
+  const existing=editId?(state.transactions||[]).find(x=>x.id===editId):null;
+  if(existing&&(existing.creditProjection||existing.installmentGroup||Number(existing.installmentCount)>1||String(existing.id||'').startsWith('auto-credit-')))return;
+  if(existing?.seriesId&&n(existing.seriesCount)===desired)return;
   pendingLongSeriesSave={
     desired,
     editId,
@@ -473,7 +477,7 @@ function patchExistingRows(){
     const b=row.querySelector('[data-id]');if(!b)return;
     const t=byId.get(b.dataset.id);if(!t)return;
     const meta=row.querySelector('.tx-meta');if(!meta)return;
-    const txt=remainingText(t);if(txt&&!meta.textContent.includes(txt))meta.textContent+=' · '+txt;
+    const txt=remainingText(t);if(txt&&!meta.textContent.includes(txt))meta.textContent=appendRemainingMeta(meta.textContent,t);
   });
 }
 const oldRender=typeof render==='function'?render:null;

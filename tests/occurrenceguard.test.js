@@ -1,0 +1,20 @@
+// node tests/occurrenceguard.test.js
+const assert=require('node:assert/strict');
+const a=require('../occurrenceguard.js');
+const {p,actual,pending,next,distinct,recurring,recurrentActual,legacy,manual,manual2,groupA,groupB}={"p":{"id":"auto-credit-c5-2026-12","month":"2026-12","type":"expense","label":"Crédits C5","category":"Crédits","creditProjection":true,"installmentIndex":7,"installmentCount":48,"amount":190,"debitedAmount":0,"projected":true,"paymentMethod":"direct_debit","owner":"Commun"},"actual":{"id":"auto-credit-c5-2026-12","month":"2026-12","type":"expense","label":"Crédits C5","category":"Crédits","creditProjection":true,"installmentIndex":7,"installmentCount":48,"amount":184.05,"debitedAmount":184.05,"projected":false,"paymentMethod":"direct_debit","owner":"Compte","source":"Prévision enregistrée"},"pending":{"id":"auto-credit-c5-2026-12","month":"2026-12","type":"expense","label":"Crédits C5","category":"Crédits","creditProjection":true,"installmentIndex":7,"installmentCount":48,"amount":190,"debitedAmount":0,"projected":false,"paymentMethod":"direct_debit","owner":"Commun","source":"Prévision enregistrée"},"next":{"id":"auto-credit-c5-2027-01","month":"2027-01","type":"expense","label":"Crédits C5","category":"Crédits","creditProjection":true,"installmentIndex":8,"installmentCount":48,"amount":190,"debitedAmount":0,"projected":true,"paymentMethod":"direct_debit","owner":"Commun"},"distinct":{"id":"auto-credit-other-2026-12","month":"2026-12","type":"expense","label":"Crédits C5","category":"Crédits","creditProjection":true,"installmentIndex":7,"installmentCount":48,"amount":190,"debitedAmount":0,"projected":true,"paymentMethod":"direct_debit","owner":"Commun"},"recurring":{"id":"auto-base-2026-12-15-expense","month":"2026-12","type":"expense","label":"Assurance","sourceRow":15,"amount":80,"debitedAmount":0,"projected":true,"paymentMethod":"direct_debit"},"recurrentActual":{"id":"auto-base-2026-12-15-expense","month":"2026-12","type":"expense","label":"Assurance","sourceRow":15,"amount":81,"debitedAmount":81,"projected":false,"paymentMethod":"direct_debit"},"legacy":{"id":"legacy-id","month":"2026-12","type":"expense","label":"Crédits C5","category":"Crédits","creditProjection":false,"installmentIndex":7,"installmentCount":48,"amount":184.05,"debitedAmount":184.05,"projected":false,"paymentMethod":"direct_debit","owner":"Compte","source":"Prévision enregistrée"},"manual":{"id":"manuel1","type":"expense","month":"2026-12","label":"Courses","amount":20,"debitedAmount":20},"manual2":{"id":"manuel2","type":"expense","month":"2026-12","label":"Courses","amount":20,"debitedAmount":20},"groupA":{"id":"s1","type":"expense","month":"2026-12","label":"Crédit","amount":190,"debitedAmount":0,"seriesId":"s","seriesIndex":7,"seriesCount":48},"groupB":{"id":"s2","type":"expense","month":"2026-12","label":"Crédit","amount":184.05,"debitedAmount":184.05,"seriesId":"s","seriesIndex":7,"seriesCount":48}};
+assert.equal(a.filterProjections([p],[actual]).length,0);
+assert.equal(a.filterProjections([p],[{...actual,debitedAmount:0}]).length,0);
+assert.equal(a.filterProjections([next],[actual]).length,1);
+assert.equal(a.filterProjections([distinct],[actual]).length,1);
+assert.equal(a.filterProjections([p],[legacy]).length,0);
+assert.equal(a.filterProjections([recurring],[recurrentActual]).length,0);
+assert.deepEqual(a.cleanRows([pending,actual]),[actual]);
+assert.equal(a.cleanRows(JSON.parse(JSON.stringify([actual,pending])))[0].amount,184.05);
+assert.deepEqual(a.cleanRows([groupA,groupB]),[groupB]);
+assert.equal(a.cleanRows([{...groupA,debitedAmount:190},groupB]).length,2);
+assert.deepEqual(a.cleanRows([manual,manual2]),[manual,manual2]);
+assert.equal(Math.round((1000-[actual,...a.filterProjections([p],[actual])].reduce((s,t)=>s+t.amount,0))*100),81595);
+assert.equal(a.total(actual)-a.index(actual)+(a.paid(actual)?0:1),41);
+assert.equal(a.total(p)-a.index(p)+(a.paid(p)?0:1),42);
+assert.equal(a.filterProjections([p],[{...actual,amount:201,debitedAmount:201}]).length,0);
+console.log('15 tests réussis');
