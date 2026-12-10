@@ -307,6 +307,8 @@ function normalizeRecurringSeries(seed,desired){
     previous=row;
   }
 
+  // Des débits distincts déjà passés ne sont jamais effacés par la réparation.
+  for(const row of rows){if(rowPaidScore(row)>0&&!suppressed(row))keepIds.add(row.id);}
   const beforeLen=(state.transactions||[]).length;
   state.transactions=(state.transactions||[]).filter(x=>x.seriesId!==seriesId||keepIds.has(x.id));
   if(state.transactions.length!==beforeLen)changed=true;
