@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 
-const SYNC_VERSION='0.5.45';
+const SYNC_VERSION='0.5.47';
 const FIREBASE_CONFIG={
   apiKey:'AIzaSyDSSVTMzZ-0ApuChCuocpX0kc0AGb9dxAQ',
   authDomain:'famille-tdah.firebaseapp.com',
@@ -31,6 +31,7 @@ let pushTimer=0;
 let lastPushedAt=0;
 let storageHooked=false;
 let initialSnapshotHandled=false;
+let lastConnectError='';
 
 localStorage.setItem(WRITER_KEY,writerId);
 
@@ -41,7 +42,7 @@ function makeId(){
   }
 }
 function now(){return Date.now();}
-function cleanCode(v){return String(v||'').toUpperCase().replace(/^MC-/,'').replace(/[^A-Z2-7]/g,'');}
+function cleanCode(v){return String(v||'').trim().toUpperCase().replace(/^MC-/,'').replace(/[^A-Z2-7]/g,'');}
 function formatCode(v){
   const s=cleanCode(v);
   return 'MC-'+(s.match(/.{1,4}/g)||[]).join('-');
@@ -109,6 +110,14 @@ function buildBundle(){
   }
   return {schema:1,state:cloneStateForSync(),extras,exportedAt:new Date().toISOString()};
 }
+function syncDataScore(s){
+  if(!s||typeof s!=='object')return 0;
+  return (Array.isArray(s.transactions)?s.transactions.length:0)
+    +(s.months&&typeof s.months==='object'?Object.keys(s.months).length:0)
+    +(Array.isArray(s.credits)?s.credits.length:0)
+    +(Array.isArray(s.savingsLedger)?s.savingsLedger.length:0);
+}
+function syncDataIsEmpty(s){return syncDataScore(s)===0;}
 
 const DELETION_JOURNAL='mes-comptes-deletion-journal-v1';
 const SYNC_BACKUP='mes-comptes-backup-before-sync-v0541';
@@ -165,6 +174,11 @@ function mergeRemoteState(incoming,local,mergePending){
 }
 function applyBundle(bundle,mergePending=false){
   if(!bundle||typeof bundle!=='object'||!bundle.state||typeof bundle.state!=='object')return false;
+  if(syncDataIsEmpty(bundle.state)&&!syncDataIsEmpty(state)){
+    setStatus('error','Conflit : foyer vide refusé');
+    toast('Synchronisation arrêtée : le foyer distant est vide. Aucune donnée locale n’a été remplacée.');
+    return false;
+  }
   const keepMonth=state&&state.currentMonth;
   const merged=mergeRemoteState(bundle.state,state||{},mergePending);
   applyingRemote=true;
@@ -314,8 +328,9 @@ function renderSyncDialog(){
     const code=randomCode();
     localStorage.setItem(SECRET_KEY,code);localStorage.setItem(ROLE_KEY,'creator');
     renderSyncDialog();setStatus('busy','Connexion…');
-    await connect('creator');
-    toast('Foyer créé. Copie le code pour ta femme.');
+    const ok=await connect('creator');
+    if(ok)toast('Foyer créé. Copie le code pour ta femme.');
+    else toast('Création impossible : '+syncErrorMessage(lastConnectError));
   };
   body.querySelector('#mcJoinSync').onclick=async()=>{
     const input=cleanCode(body.querySelector('#mcJoinCode').value);
@@ -325,11 +340,21 @@ function renderSyncDialog(){
     const ok=await connect('joiner');
     if(!ok){
       disconnect();
-      localStorage.removeItem(SECRET_KEY);localStorage.removeItem(ROLE_KEY);
-      setStatus('error','Code invalide');renderSyncDialog();
+      if(lastConnectError==='unknown-code'){
+        localStorage.removeItem(SECRET_KEY);localStorage.removeItem(ROLE_KEY);
+        setStatus('error','Code invalide');alert('Code invalide : aucun foyer ne correspond à ce code.');
+      }else setStatus('error',syncErrorMessage(lastConnectError));
+      renderSyncDialog();
     }
   };
 }
+function syncErrorMessage(code){return ({
+  'unknown-code':'foyer introuvable — vérifie le code',
+  'firebase-unavailable':'Firebase inaccessible — vérifie le réseau',
+  'firebase-auth':'authentification Firebase indisponible',
+  'network':'réseau indisponible',
+  'empty-remote':'foyer vide refusé — aucune donnée remplacée'
+}[code]||'synchronisation impossible — réessaie après vérification du réseau')}
 function openSyncDialog(){
   ensureUi();renderSyncDialog();
   const d=document.getElementById('mcSyncDialog');
@@ -369,14 +394,14 @@ function disconnect(){
 async function connect(requestedRole){
   if(connecting)return false;
   const saved=cleanCode(localStorage.getItem(SECRET_KEY)||'');
-  if(!saved){setStatus('off','Hors synchro');return false;}
+  if(!saved){lastConnectError='not-configured';setStatus('off','Hors synchro');return false;}
   connecting=true;initialSnapshotHandled=false;
   try{
     setStatus('busy','Connexion…');
     if(!window.crypto?.subtle)throw new Error('Chiffrement indisponible sur ce navigateur');
     const derived=await deriveSecret(saved);secret=derived.code;secretBytes=derived.key;
     const houseId=await houseIdFor(saved);
-    await ensureFirebase();
+    try{await ensureFirebase();}catch(e){lastConnectError=e.message==='Chargement Firebase impossible'?'firebase-unavailable':'firebase-auth';throw e}
     remoteRef=firebase.database().ref('/families/'+FAMILY_ID+'/mesComptes/'+houseId);
     connected=true;connecting=false;
     const role=requestedRole||localStorage.getItem(ROLE_KEY)||'joiner';
@@ -389,8 +414,7 @@ async function connect(requestedRole){
         await pushNow('initial');
         setStatus('ok','Synchronisé');
       }else{
-        setStatus('error','Code inconnu');
-        alert('Aucun foyer ne correspond à ce code. Vérifie le code envoyé depuis le téléphone principal.');
+        lastConnectError='unknown-code';setStatus('error','Foyer introuvable');
         return false;
       }
     }else{
@@ -413,7 +437,8 @@ async function connect(requestedRole){
   }catch(e){
     console.error('Mes Comptes sync connect',e);
     connecting=false;connected=false;
-    setStatus('error','Synchro indisponible');
+    if(!lastConnectError)lastConnectError=(navigator.onLine?'firebase-unavailable':'network');
+    setStatus('error',syncErrorMessage(lastConnectError));
     return false;
   }
 }
@@ -448,7 +473,7 @@ async function receiveRemote(payload,force){
   }
 }
 async function pushNow(reason){
-  if(!connected||!remoteRef||!secretBytes||applyingRemote)return false;
+  if(!connected||!remoteRef||!secretBytes||applyingRemote){lastConnectError=connected?'busy':'not-connected';setStatus('error',connected?'Synchronisation occupée':'Non connecté — ouvre le menu pour reconnecter');return false;}
   clearTimeout(pushTimer);
   try{
     setStatus('busy','Synchronisation…');
@@ -473,7 +498,8 @@ async function pushNow(reason){
     return true;
   }catch(e){
     console.error('Mes Comptes sync push',reason,e);
-    setStatus('error','Hors ligne');
+    lastConnectError=navigator.onLine?'firebase-unavailable':'network';
+    setStatus('error',syncErrorMessage(lastConnectError));
     return false;
   }
 }
