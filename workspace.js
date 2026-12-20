@@ -1,6 +1,7 @@
 (function(){
 'use strict';
-const VERSION='0.5.45', PREF='mes-comptes-express-preferences-v1', ROW=58;
+const VERSION='0.5.46', PREF='mes-comptes-express-preferences-v1', ROW=58;
+document.querySelector('.top-brand h1 small')?.replaceChildren('V'+VERSION);
 const el=id=>document.getElementById(id);
 const make=(tag,attrs={},txt='')=>{const n=document.createElement(tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(txt)n.textContent=txt;return n};
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -143,11 +144,27 @@ el('mcEditForm').onsubmit=e=>{e.preventDefault();const t=editTarget,n=num(el('mc
  if(t.type==='expense'){if(Number(t.splitVincent))t.splitVincent=round(Number(t.splitVincent)*ratio);if(Number(t.splitLili))t.splitLili=round(Number(t.splitLili)*ratio);t.category=el('mcEditCat').value}
  t.amount=round(n);edit.close();changed();
 };
+function museConsistency(s=state){
+ const tx=Array.isArray(s.transactions)?s.transactions:[], seen=new Map(), issues=[];
+ tx.forEach(t=>{const key=[t.type,t.label,t.amount,t.date,t.month,t.paymentMethod,t.owner].join('|');if(seen.has(key))issues.push({type:'possible_duplicate',ids:[seen.get(key),t.id],message:`Doublon possible : ${t.label||'opération'}`});else seen.set(key,t.id)});
+ tx.filter(t=>t.type==='expense').forEach(t=>{
+  if(expenseRemaining(t)>0)issues.push({type:'unpointed',id:t.id,message:`Non pointée : ${t.label||'dépense'} (${euro.format(t.amount)})`});
+  if(t.paymentMethod==='card_deferred'&&t.date&&t.month){const expected=monthFor(t.date,t.debitSource||((t.cardOwner||t.owner)==='Lili'?'card_lili':'card_vincent'));if(expected!==t.month)issues.push({type:'wrong_deferred_month',id:t.id,message:`Carte différée affectée à ${t.month}, attendu ${expected}`})}
+ });
+ const ssum=summary(s.currentMonth);if(Number(ssum.forecast)<0)issues.push({type:'negative_forecast',month:s.currentMonth,message:`Reste de fin de mois négatif : ${euro.format(ssum.forecast)}`});
+ return {generatedAt:new Date().toISOString(),month:s.currentMonth,counts:{transactions:tx.length,issues:issues.length},issues};
+}
+function museExport(){const snapshot=JSON.parse(JSON.stringify(state)),report=museConsistency(snapshot);const out={format:'mes-comptes-muse',formatVersion:1,appVersion:'0.5.46',exportedAt:new Date().toISOString(),state:snapshot,consistency:report,instructions:'Conserver les identifiants existants. Les suppressions doivent rester explicites.'};const blob=new Blob([JSON.stringify(out,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`mes-comptes-muse-${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function museDiff(next){const cur=state.transactions||[],incoming=next.transactions||[],byId=new Map(cur.map(t=>[t.id,t]));return{add:incoming.filter(t=>!byId.has(t.id)),upd:incoming.filter(t=>byId.has(t.id)&&JSON.stringify(byId.get(t.id))!==JSON.stringify(t)),remove:cur.filter(t=>t.id&&!incoming.some(x=>x.id===t.id))}}
+const museImportInput=make('input',{type:'file',accept:'application/json',hidden:'hidden',id:'mcMuseImportFile'});document.body.append(museImportInput);
+function museImport(file){const reader=new FileReader();reader.onload=()=>{try{const raw=JSON.parse(reader.result),incoming=raw?.state;if(raw?.format!=='mes-comptes-muse'||!incoming)throw Error('Format Muse non reconnu');const d=museDiff(incoming),preview=make('dialog',{id:'mcMusePreview'});preview.innerHTML=`<form class="mc-form"><div class="mc-head"><strong>Aperçu de l’import Muse</strong><button type="button" class="mc-btn" id="mcMuseCancel">✕</button></div><p class="mc-muted">Ajouts : ${d.add.length} · Modifications : ${d.upd.length} · Suppressions : ${d.remove.length}</p><div class="mc-muted" style="max-height:180px;overflow:auto">${[...d.add.map(x=>'＋ '+(x.label||x.id)),...d.upd.map(x=>'✎ '+(x.label||x.id)),...d.remove.map(x=>'− '+(x.label||x.id))].slice(0,40).join('<br>')||'Aucune différence détectée'}</div><div class="mc-actions"><button type="button" class="mc-btn" id="mcMuseCancel2">Annuler</button><button class="mc-btn primary">Sauvegarder et appliquer</button></div></form>`;document.body.append(preview);const close=()=>{preview.close();preview.remove()};preview.querySelectorAll('#mcMuseCancel,#mcMuseCancel2').forEach(b=>b.onclick=close);preview.querySelector('form').onsubmit=e=>{e.preventDefault();const backup=`mes-comptes-backup-before-muse-${Date.now()}`;localStorage.setItem(backup,JSON.stringify(state));state=normalizeState(incoming);save();close();alert(`Import Muse appliqué. Sauvegarde : ${backup}`)};preview.showModal()}catch(err){alert('Import impossible : '+err.message)}};reader.readAsText(file)}
+museImportInput.onchange=e=>{const f=e.target.files?.[0];if(f)museImport(f);e.target.value=''};
 const menu=make('dialog',{id:'mcMenu'});menu.innerHTML=`<div class="mc-menu-buttons"><div class="mc-head"><strong>Plus</strong><button class="mc-btn" id="mcMenuClose">✕</button></div>
-<button class="mc-btn" id="mcSettings">Réglages cartes différées</button><button class="mc-btn" id="mcBackup">Exporter sauvegarde</button>
-<button class="mc-btn" id="mcRestore">Importer sauvegarde</button><button class="mc-btn" id="mcSync">Synchronisation</button><span class="mc-muted">Mes Comptes V0.5.45</span></div>`;document.body.append(menu);
+<button class="mc-btn primary" id="mcMuseExport">Exporter pour Muse / Télécharger toutes mes données</button><button class="mc-btn" id="mcMuseImport">Importer le fichier corrigé par Muse</button><button class="mc-btn" id="mcSettings">Réglages cartes différées</button><button class="mc-btn" id="mcBackup">Exporter sauvegarde</button>
+<button class="mc-btn" id="mcRestore">Importer sauvegarde</button><button class="mc-btn" id="mcSync">Synchronisation</button><span class="mc-muted">Mes Comptes V0.5.46</span></div>`;document.body.append(menu);
 el('bottomSettings').onclick=()=>menu.showModal();el('sideSettings').onclick=()=>menu.showModal();
 el('mcMenuClose').onclick=()=>menu.close();
+el('mcMuseExport').onclick=()=>{menu.close();museExport()};el('mcMuseImport').onclick=()=>{menu.close();museImportInput.click()};
 el('mcSettings').onclick=()=>{menu.close();el('settings').click()};
 el('mcBackup').onclick=()=>{menu.close();el('export').click()};
 el('mcRestore').onclick=()=>{menu.close();el('importFile').click()};
