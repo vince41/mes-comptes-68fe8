@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const VERSION='0.5.47', PREF='mes-comptes-express-preferences-v1', ROW=58;
+const VERSION='0.5.48', PREF='mes-comptes-express-preferences-v1', ROW=58;
 const el=id=>document.getElementById(id);
 const make=(tag,attrs={},txt='')=>{const n=document.createElement(tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(txt)n.textContent=txt;return n};
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -145,7 +145,7 @@ el('mcEditForm').onsubmit=e=>{e.preventDefault();const t=editTarget,n=num(el('mc
 };
 const menu=make('dialog',{id:'mcMenu'});menu.innerHTML=`<div class="mc-menu-buttons"><div class="mc-head"><strong>Plus</strong><button class="mc-btn" id="mcMenuClose">✕</button></div>
 <button class="mc-btn" id="mcSettings">Réglages cartes différées</button><button class="mc-btn" id="mcBackup">Exporter sauvegarde</button>
-<button class="mc-btn" id="mcRestore">Importer sauvegarde</button><button class="mc-btn" id="mcSync">Synchronisation</button><span class="mc-muted">Mes Comptes V0.5.47</span></div>`;document.body.append(menu);
+<button class="mc-btn" id="mcRestore">Importer sauvegarde</button><button class="mc-btn" id="mcSync">Synchronisation</button><span class="mc-muted">Mes Comptes V0.5.48</span></div>`;document.body.append(menu);
 el('bottomSettings').onclick=()=>menu.showModal();el('sideSettings').onclick=()=>menu.showModal();
 el('mcMenuClose').onclick=()=>menu.close();
 el('mcSettings').onclick=()=>{menu.close();el('settings').click()};

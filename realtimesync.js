@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 
-const SYNC_VERSION='0.5.47';
+const SYNC_VERSION='0.5.48';
 const FIREBASE_CONFIG={
   apiKey:'AIzaSyDSSVTMzZ-0ApuChCuocpX0kc0AGb9dxAQ',
   authDomain:'famille-tdah.firebaseapp.com',
@@ -251,6 +251,25 @@ function setStatus(kind,msg){
   const prefix=kind==='ok'?'☁':kind==='busy'?'↻':kind==='off'?'☁':'⚠';
   b.textContent=prefix+' '+msg;
 }
+function syncedLabel(){return 'Synchronisé à '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});}
+async function reconnectExisting(){
+  const saved=cleanCode(localStorage.getItem(SECRET_KEY)||'');
+  if(!saved){
+    setStatus('off','Aucun foyer enregistré');
+    toast('Aucun code foyer enregistré. Choisis « Rejoindre un foyer ».');
+    openSyncDialog();
+    return false;
+  }
+  disconnect();
+  lastConnectError='';
+  setStatus('busy','Reconnexion…');
+  renderSyncDialog();
+  const ok=await connect(localStorage.getItem(ROLE_KEY)||'joiner');
+  if(ok){setStatus('ok',syncedLabel());toast('Reconnecté au foyer.');return true;}
+  setStatus('error',syncErrorMessage(lastConnectError));
+  renderSyncDialog();
+  return false;
+}
 function toast(msg){
   const n=document.createElement('div');n.textContent=msg;
   n.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:100002;background:#082f50;color:#fff;border:1px solid #2d6b97;border-radius:12px;padding:9px 12px;font:750 13px system-ui;box-shadow:0 7px 20px #0008;max-width:92vw;text-align:center';
@@ -296,14 +315,21 @@ function renderSyncDialog(){
       <div style="display:grid;gap:12px">
         <p>Ce téléphone est relié au foyer partagé. Les dépenses, revenus, crédits, épargne et catégories sont synchronisés en direct.</p>
         <div><small>Code foyer</small><div class="mc-code">${escapeHtml(formatCode(saved))}</div></div>
-        <div class="mc-actions"><button class="primary" type="button" id="mcCopyCode">Copier le code</button><button type="button" id="mcSyncNow">Synchroniser maintenant</button><button class="danger" type="button" id="mcLeaveSync">Retirer ce téléphone</button></div>
+        <div class="mc-actions"><button class="primary" type="button" id="mcReconnect">Reconnecter</button><button type="button" id="mcCopyCode">Copier le code</button><button type="button" id="mcSyncNow">Synchroniser maintenant</button><button class="danger" type="button" id="mcLeaveSync">Retirer ce téléphone</button></div>
         <small>Le code sert aussi de clé de chiffrement. Ne le publie pas.</small>
       </div>`;
     body.querySelector('#mcCopyCode').onclick=async()=>{
       try{await navigator.clipboard.writeText(formatCode(saved));toast('Code foyer copié.');}
       catch(e){toast('Copie impossible : sélectionne le code manuellement.');}
     };
-    body.querySelector('#mcSyncNow').onclick=()=>{markDirty();pushNow('manual');};
+    body.querySelector('#mcReconnect').onclick=()=>reconnectExisting();
+    body.querySelector('#mcSyncNow').onclick=async()=>{
+      if(!connected){
+        const ok=await reconnectExisting();
+        if(!ok)return;
+      }
+      markDirty();await pushNow('manual');
+    };
     body.querySelector('#mcLeaveSync').onclick=()=>{
       if(!confirm('Retirer ce téléphone du foyer partagé ? Les données locales restent sur ce téléphone.'))return;
       disconnect();
@@ -473,7 +499,13 @@ async function receiveRemote(payload,force){
   }
 }
 async function pushNow(reason){
-  if(!connected||!remoteRef||!secretBytes||applyingRemote){lastConnectError=connected?'busy':'not-connected';setStatus('error',connected?'Synchronisation occupée':'Non connecté — ouvre le menu pour reconnecter');return false;}
+  if(!connected||!remoteRef||!secretBytes||applyingRemote){
+    if(!connected&&!applyingRemote&&localStorage.getItem(SECRET_KEY)){
+      const ok=await reconnectExisting();
+      if(ok)return pushNow(reason);
+    }
+    lastConnectError=connected?'busy':'not-connected';setStatus('error',connected?'Synchronisation occupée':'Non connecté — ouvre le menu pour reconnecter');return false;
+  }
   clearTimeout(pushTimer);
   try{
     setStatus('busy','Synchronisation…');
@@ -494,7 +526,7 @@ async function pushNow(reason){
       localStorage.setItem(DIRTY_KEY,'0');
       localStorage.setItem(LAST_REMOTE_KEY,String(lastPushedAt));
     }finally{applyingRemote=false;}
-    setStatus('ok','Synchronisé');
+    setStatus('ok',syncedLabel());
     return true;
   }catch(e){
     console.error('Mes Comptes sync push',reason,e);
