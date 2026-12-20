@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const CATEGORY_MEMORY_VERSION='0.5.20';
+const CATEGORY_MEMORY_VERSION='0.5.45';
 const STORAGE_KEY='mes-comptes-custom-categories';
 
 function clean(v){return String(v||'').trim().replace(/\s+/g,' ');}

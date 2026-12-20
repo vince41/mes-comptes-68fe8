@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const PAYMENT_MODEL_VERSION='0.5.27';
+const PAYMENT_MODEL_VERSION='0.5.45';
 
 function clean(v){return String(v??'').trim();}
 function num(v){const n=Number(String(v??'').replace(',','.'));return Number.isFinite(n)?n:0;}
@@ -537,17 +537,6 @@ document.body.addEventListener('click',e=>{
   }
 },true);
 
-let sourceMigrationChanged=false;
-for(const t of state.transactions||[]){
-  if(t?.type!=='expense')continue;
-  if(t.paymentMethod==='direct_debit'||t.debitSource==='account_direct'){
-    if(t.owner!=='Compte'||Number(t.splitVincent||0)!==0||Number(t.splitLili||0)!==0||t.cardOwner){
-      t.paymentMethod='direct_debit';t.debitSource='account_direct';t.owner='Compte';
-      t.splitVincent=0;t.splitLili=0;delete t.cardOwner;sourceMigrationChanged=true;
-    }
-  }
-}
-if(sourceMigrationChanged)persist();
 
 syncUI();
 if(typeof render==='function')render();

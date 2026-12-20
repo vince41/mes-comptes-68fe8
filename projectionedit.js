@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const PROJECTION_EDIT_VERSION='0.5.20';
+const PROJECTION_EDIT_VERSION='0.5.45';
 
 function materializeProjection(id){
   let p=null;

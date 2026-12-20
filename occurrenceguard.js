@@ -102,18 +102,8 @@ if(typeof module!=='undefined'&&module.exports){module.exports=api;return;}
 const oldProjected=projectedTransactions;
 projectedTransactions=function(m){return api.filterProjections(oldProjected(m),(state.transactions||[]).filter(t=>t.month===m));};
 let lastRows=null,lastLength=-1;
-function repairState(force=false){
-  const before=state.transactions||[];
-  if(!force&&before===lastRows&&before.length===lastLength)return false;
-  const after=api.cleanRows(before);
-  lastRows=before;lastLength=before.length;
-  if(after.length===before.length)return false;
-  try{const backup='mes-comptes-backup-before-occurrence-repair-v0543';if(!localStorage.getItem(backup))localStorage.setItem(backup,JSON.stringify({at:new Date().toISOString(),state}));}catch(e){}
-  state.transactions=after;
-  lastRows=after;lastLength=after.length;
-  try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}
-  return true;
-}
+// Les données enregistrées restent intactes. Le filtrage concerne les prévisions affichées.
+function repairState(){return false;}
 window.MesComptesOccurrences={...api,repairState};
 const oldSave=save;
 save=function(){repairState(true);return oldSave.apply(this,arguments);};

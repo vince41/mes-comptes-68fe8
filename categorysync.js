@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const SERIES_SYNC_VERSION='0.5.20';
+const SERIES_SYNC_VERSION='0.5.45';
 const RULES_KEY='mes-comptes-category-rules-v3';
 const MIGRATION_KEY='mes-comptes-series-rules-v0517';
 
@@ -149,7 +149,5 @@ if(saveBtn){
   };
 }
 
-const migrated=migrateOldRules();
-const changed=applyRulesToStored();
-if(migrated||changed){persist();if(typeof render==='function')render()}
+// Les règles restent disponibles lors des modifications explicites.
 })();

@@ -1,5 +1,13 @@
-const CACHE='mes-comptes-v0544';
-const ASSETS=['./','./index.html','./app.b64','./bankflow.js','./occurrenceguard.js','./editfix.js','./grouping.js','./automation.js','./categorymemory.js','./categorysync.js','./cleanup-v0514.js','./projectionedit.js','./paymentmodel.js','./savingsledger.js','./creditseries.js','./realtimesync.js','./versionguard.js','./forecast-v0534.js','./operationguard.js','./photo.b64','./manifest.webmanifest','./photo.webp'];
-self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)))});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
-self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(fetch(e.request,{cache:'no-store'}).then(r=>{const copy=r.clone();caches.open(CACHE).then(c=>c.put(e.request,copy));return r}).catch(()=>caches.match(e.request).then(r=>r||caches.match('./index.html'))))});
+const CACHE='mes-comptes-3c9ee2d08a92107a';
+const ASSETS=["./automation.js","./bankflow.js","./categorymemory.js","./categorysync.js","./creditseries.js","./editfix.js","./forecast-v0534.js","./grouping.js","./index.html","./manifest.webmanifest","./occurrenceguard.js","./operationguard.js","./paymentmodel.js","./photo.webp","./projectionedit.js","./realtimesync.js","./savingsledger.js","./version.json","./workspace.css","./workspace.js"];
+self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS.map(p=>new Request(p,{cache:'reload'})))))});
+self.addEventListener('message',e=>{if(e.data==='ACTIVATE_UPDATE')self.skipWaiting()});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('mes-comptes-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
+self.addEventListener('fetch',e=>{
+ const u=new URL(e.request.url);
+ if(e.request.method!=='GET'||u.origin!==self.location.origin)return;
+ e.respondWith(fetch(e.request,{cache:'no-store'}).then(r=>r).catch(async()=>{
+  const c=await caches.open(CACHE);
+  return await c.match(e.request,{ignoreSearch:true})||(e.request.mode==='navigate'?await c.match('./index.html'):Response.error());
+ }));
+});

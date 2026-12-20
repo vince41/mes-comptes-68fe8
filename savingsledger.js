@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const SAVINGS_LEDGER_VERSION='0.5.28';
+const SAVINGS_LEDGER_VERSION='0.5.45';
 const INITIAL_SAVINGS=322.60;
 const oldSummary=summary;
 const oldRender=render;

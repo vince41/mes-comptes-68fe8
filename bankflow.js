@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const BANKFLOW_VERSION='0.5.26';
+const BANKFLOW_VERSION='0.5.45';
 const oldDefaultState=defaultState;
 const oldNormalizeState=normalizeState;
 const oldSummary=summary;
@@ -20,15 +20,7 @@ function migrateBankFlow(out, source){
   out.settings=out.settings||{};
   out.settings.Vincent={closeDay:25,debitDay:4,...(out.settings.Vincent||{})};
   out.settings.Lili={closeDay:25,debitDay:4,...(out.settings.Lili||{})};
-  if(!hadBankFlow){
-    out.transactions=(out.transactions||[]).map(t=>{
-      if(t?.source==='LibreOffice' && t.month>anchor){
-        if(t.type==='income') return {...t,incomeStatus:'expected'};
-        if(t.type==='expense') return {...t,debitedAmount:0};
-      }
-      return t;
-    });
-  }
+
   return out;
 }
 defaultState=function(){return migrateBankFlow(oldDefaultState(),{bankFlowV1:false,flowAnchorMonth:calendarMonth()});};

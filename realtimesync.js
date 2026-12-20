@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 
-const SYNC_VERSION='0.5.33';
+const SYNC_VERSION='0.5.45';
 const FIREBASE_CONFIG={
   apiKey:'AIzaSyDSSVTMzZ-0ApuChCuocpX0kc0AGb9dxAQ',
   authDomain:'famille-tdah.firebaseapp.com',

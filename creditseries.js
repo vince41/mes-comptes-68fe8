@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const CREDIT_SERIES_VERSION='0.5.32';
+const CREDIT_SERIES_VERSION='0.5.45';
 const MAX_LONG_SERIES_MONTHS=600;
 const CANCEL_FIELD='seriesCancellations';
 let pendingDelete=null;
@@ -494,8 +494,6 @@ if(oldRender){
 window.MesComptesCreditSeries={version:CREDIT_SERIES_VERSION,remainingText,removeCurrent,removeCurrentAndFuture,repairLongCreditSeries};
 ensureDialog();
 unlockLongRecurringInput();
-if(repairLongCreditSeries()){
-  try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}
-}
+// Aucune réparation destructive automatique à l’ouverture.
 patchExistingRows();
 })();
