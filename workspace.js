@@ -187,7 +187,7 @@ function dedupeSummaries(){
   }
  });
 }
-const priorRender=render;render=function(){const y=v.scrollTop;priorRender();ms.value=state.currentMonth;refresh();v.scrollTop=y;dedupeSummaries()};
+const priorRender=render;render=function(){const y=v.scrollTop;priorRender();document.title='Mes Comptes · V'+VERSION;document.querySelector('.top-brand h1 small')?.replaceChildren('V'+VERSION);ms.value=state.currentMonth;refresh();v.scrollTop=y;dedupeSummaries()};
 window.addEventListener('mescomptes:remote-sync',()=>{ms.value=state.currentMonth;refresh()});
 const oldSetView=setView;
 setView=function(view){
