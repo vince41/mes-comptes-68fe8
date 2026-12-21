@@ -1,6 +1,6 @@
-const CACHE='mes-comptes-3c9ee2d08a92107a';
+const CACHE='mes-comptes-0.5.66';
 const ASSETS=["./automation.js","./bankflow.js","./categorymemory.js","./categorysync.js","./creditseries.js","./editfix.js","./forecast-v0534.js","./grouping.js","./index.html","./manifest.webmanifest","./occurrenceguard.js","./operationguard.js","./paymentmodel.js","./photo.webp","./projectionedit.js","./realtimesync.js","./savingsledger.js","./version.json","./workspace.css","./workspace.js"];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS.map(p=>new Request(p,{cache:'reload'})))))});
+self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS.map(p=>new Request(p+'?v=0.5.66',{cache:'reload'})))))});
 self.addEventListener('message',e=>{if(e.data==='ACTIVATE_UPDATE')self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('mes-comptes-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
