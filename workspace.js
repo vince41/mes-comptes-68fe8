@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const VERSION='0.5.51', PREF='mes-comptes-express-preferences-v1', ROW=58;
+const VERSION='0.5.52', PREF='mes-comptes-express-preferences-v1', ROW=58;
 const el=id=>document.getElementById(id);
 const make=(tag,attrs={},txt='')=>{const n=document.createElement(tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(txt)n.textContent=txt;return n};
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -105,7 +105,7 @@ function draw(){
   const money=make('span',{class:'mc-money'},euro.format(Number(t.amount)||0));
   const point=make('button',{class:'mc-btn',type:'button','aria-label':paid?'Annuler le pointage':'Pointer'},paid?'↩':'✓');point.disabled=!!t.projected;
   point.onclick=()=>{if(toggle(t))changed()};
-  const bank=make('button',{class:'mc-btn',type:'button','aria-label':t.bankSeen?'Annuler le rapprochement banque':'Vue banque'},t.bankSeen?'Banque ✓':'Banque');bank.disabled=!!t.projected;
+  const bank=make('button',{class:'mc-btn '+(t.bankSeen?'bank-seen':'bank-not-seen'),type:'button','aria-label':t.bankSeen?'Annuler l’affichage banque':'Marquer affiché à la banque'},t.bankSeen?'Affiché banque ✓':'Pas encore affiché banque');bank.style.cssText=t.bankSeen?'background:#176b3a;color:#fff;border-color:#42b878;font-weight:800':'background:#6b7280;color:#fff;border-color:#aeb4bd;font-weight:700';bank.disabled=!!t.projected;
   bank.onclick=()=>{if(t.bankSeen){t.bankSeen=false;delete t.bankAmount;t.bankSeenAt='';changed();return}const raw=prompt('Montant exact affiché par la banque pour cette opération :',String(t.amount).replace('.',','));if(raw===null)return;const n=num(raw);if(!Number.isFinite(n)||n<0){alert('Montant bancaire invalide.');return}t.bankSeen=true;t.bankAmount=round(n);t.bankSeenAt=new Date().toISOString();changed()};
   const edit=make('button',{class:'mc-btn',type:'button','aria-label':'Modifier'},'✎');edit.onclick=()=>quickEdit(t);
   r.append(check,text,money,bank,point,edit);frag.append(r);
@@ -121,7 +121,7 @@ function toggle(t){
  }
  t.debitedAmount=isPaid(t)?0:Number(t.amount);return true;
 }
-function changed(){const y=v.scrollTop,outer=window.scrollY;save();refresh();v.scrollTop=y;window.scrollTo(0,outer)}
+function changed(){const y=v.scrollTop,outer=window.scrollY;save();refresh();document.dispatchEvent(new CustomEvent('mc:changed'));v.scrollTop=y;window.scrollTo(0,outer)}
 el('mcBulk').onclick=()=>{if(!selected.size){alert('Sélectionne les opérations à pointer.');return}
  if(!confirm('Pointer les opérations sélectionnées ? Les opérations à plusieurs passages seront ignorées.'))return;
  let n=0,skip=0;for(const t of state.transactions){if(!selected.has(t.id)||isPaid(t))continue;if(Number(t.debitPartCount||1)>1||Array.isArray(t.debitParts)&&t.debitParts.length){skip++;continue}if(toggle(t))n++}
@@ -147,7 +147,7 @@ el('mcEditForm').onsubmit=e=>{e.preventDefault();const t=editTarget,n=num(el('mc
 };
 const menu=make('dialog',{id:'mcMenu'});menu.innerHTML=`<div class="mc-menu-buttons"><div class="mc-head"><strong>Plus</strong><button class="mc-btn" id="mcMenuClose">✕</button></div>
 <button class="mc-btn" id="mcSettings">Réglages cartes différées</button><button class="mc-btn" id="mcBackup">Exporter sauvegarde</button>
-<button class="mc-btn" id="mcRestore">Importer sauvegarde</button><button class="mc-btn" id="mcSync">Synchronisation</button><span class="mc-muted">Mes Comptes V0.5.49</span></div>`;document.body.append(menu);
+<button class="mc-btn" id="mcRestore">Importer sauvegarde</button><button class="mc-btn" id="mcSync">Synchronisation</button><span class="mc-muted">Mes Comptes V0.5.52</span></div>`;document.body.append(menu);
 el('bottomSettings').onclick=()=>menu.showModal();el('sideSettings').onclick=()=>menu.showModal();
 el('mcMenuClose').onclick=()=>menu.close();
 el('mcSettings').onclick=()=>{menu.close();el('settings').click()};
