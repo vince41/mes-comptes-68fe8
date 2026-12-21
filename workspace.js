@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const VERSION='0.5.73', PREF='mes-comptes-express-preferences-v1', ROW=58;
+const VERSION='0.5.74', PREF='mes-comptes-express-preferences-v1', ROW=58;
 const el=id=>document.getElementById(id);
 const make=(tag,attrs={},txt='')=>{const n=document.createElement(tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(txt)n.textContent=txt;return n};
 function pageConfirm(message){return new Promise(resolve=>{let d=document.getElementById('mcPageConfirm');if(!d){d=make('dialog',{id:'mcPageConfirm'});d.innerHTML='<form method="dialog" class="mc-form"><strong id="mcConfirmText"></strong><div class="mc-actions"><button value="cancel" class="mc-btn">Annuler</button><button value="ok" class="mc-btn primary">Confirmer</button></div></form>';document.body.append(d)}el('mcConfirmText').textContent=message;d.returnValue='cancel';d.onclose=()=>resolve(d.returnValue==='ok');d.showModal()})}
@@ -84,7 +84,7 @@ const v=el('mcViewport'),space=el('mcSpace'), selected=new Set();let pageSize=60
 let rows=[],frame=0,lastSignature='';function updateBankBulkLabel(){if(typeof bankBulk==='undefined')return;const eligible=[...selected].map(id=>rows.find(t=>t.id===id)).filter(t=>t&&!isPaid(t)&&!t.bankSeen);if(!eligible.length){bankBulk.textContent='Coche des lignes puis marque affichées banque';bankBulk.disabled=true}else{bankBulk.textContent=`Marquer affichées banque (${eligible.length}) · ${euro.format(eligible.reduce((s,t)=>s+Number(t.amount||0),0))}`;bankBulk.disabled=false}}
 const bankBulk=make('button',{class:'mc-btn',type:'button',id:'mcBankBulk'},'Marquer affichées banque (0)');el('mcBulk').after(bankBulk);
 [...cat.options].map(o=>o.value).forEach(c=>el('mcFilterCat').append(make('option',{value:c},c)));
-function isPointed(t){if(!t||t.type!=='expense')return false;return t.pointed===true||t.checked===true||t.cleared===true||t.reconciled===true||((Number(t.debitedAmount||0)>=Number(t.amount||0))&&(t.pointedAt||t.pointedUpdatedAt))}function isPaid(t){return t.type==='income'?t.incomeStatus==='received':isPointed(t)}
+function isPointed(t){if(!t||t.type!=='expense')return false;return Number(t.debitedAmount||0)>=Number(t.amount||0)||t.pointed===true||t.checked===true||t.cleared===true||t.reconciled===true}function isPaid(t){return t.type==='income'?t.incomeStatus==='received':isPointed(t)}
 function matches(t,q){
  if(!q)return true;
  const n=q.replace(',','.');
