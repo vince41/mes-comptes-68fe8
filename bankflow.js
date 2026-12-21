@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const BANKFLOW_VERSION='0.5.56';
+const BANKFLOW_VERSION='0.5.57';
 const oldDefaultState=defaultState;
 const oldNormalizeState=normalizeState;
 const oldSummary=summary;
@@ -166,7 +166,7 @@ function patchLabels(){
 function importFix(){const b=document.getElementById('importBtn'),f=document.getElementById('importFile');if(!b||!f)return;b.style.display='inline-flex';b.disabled=false;b.textContent=state.transactions?.some(t=>t.source==='LibreOffice')?'Mettre à jour mon historique':'Charger mon historique privé';b.onclick=e=>{e.preventDefault();f.click();};}
 
 render=function(){oldRender();patchLabels();importFix();updateDeferredCard();ensureBankReconciliation();};
-document.addEventListener('mc:changed',()=>{updateDeferredCard();ensureBankReconciliation();});
+document.addEventListener('mc:changed',()=>{updateDeferredCard();ensureBankReconciliation();});\ndocument.addEventListener('mescomptes:rendered',()=>{updateDeferredCard();ensureBankReconciliation();});
 
 document.body.addEventListener('click',e=>{
   const b=e.target.closest('[data-action="undoPassed"]');if(!b)return;
