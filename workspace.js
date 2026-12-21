@@ -1,10 +1,10 @@
 (function(){
 'use strict';
-const VERSION='0.5.63', PREF='mes-comptes-express-preferences-v1', ROW=58;
+const VERSION='0.5.64', PREF='mes-comptes-express-preferences-v1', ROW=58;
 const el=id=>document.getElementById(id);
 const make=(tag,attrs={},txt='')=>{const n=document.createElement(tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(txt)n.textContent=txt;return n};
 function pageConfirm(message){return new Promise(resolve=>{let d=document.getElementById('mcPageConfirm');if(!d){d=make('dialog',{id:'mcPageConfirm'});d.innerHTML='<form method="dialog" class="mc-form"><strong id="mcConfirmText"></strong><div class="mc-actions"><button value="cancel" class="mc-btn">Annuler</button><button value="ok" class="mc-btn primary">Confirmer</button></div></form>';document.body.append(d)}el('mcConfirmText').textContent=message;d.returnValue='cancel';d.onclose=()=>resolve(d.returnValue==='ok');d.showModal()})}
-const style=document.createElement('style');style.textContent=`#mcList{overflow:hidden;margin-top:12px}.mc-tools{display:flex;flex-wrap:wrap;gap:7px;align-items:center}.mc-row{position:absolute;left:0;right:0;min-height:96px;padding:8px;display:grid;grid-template-columns:24px minmax(0,1fr) auto;grid-template-areas:'check text money' 'check actions actions';gap:5px 7px;align-items:start;border-bottom:1px solid #185579;overflow:visible}.mc-row input[type=checkbox]{grid-area:check;margin-top:4px}.mc-text{grid-area:text;min-width:0;overflow:visible;white-space:normal;overflow-wrap:anywhere}.mc-text b,.mc-text small{display:block;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.25}.mc-text b{font-size:.9rem}.mc-text small{font-size:.7rem;color:#acd0e5}.mc-money{grid-area:money;text-align:right;font-weight:900;white-space:nowrap}.mc-actions-row{grid-area:actions;display:flex;flex-wrap:wrap;gap:5px;min-width:0;width:100%;justify-content:flex-end}.mc-actions-row .mc-btn{font-size:.68rem;padding:5px 6px;white-space:normal;line-height:1.15;min-height:28px;max-width:100%}.mc-actions-row .bank-seen{background:#176b3a!important}.mc-actions-row .bank-not-seen{background:#6b7280!important}@media(max-width:430px){.mc-row{min-height:112px;padding:7px;grid-template-columns:22px minmax(0,1fr) auto}.mc-text b{font-size:.82rem}.mc-text small{font-size:.66rem}.mc-actions-row{justify-content:flex-start}.mc-actions-row .mc-btn{font-size:.6rem;padding:4px 5px}}`;document.head.append(style);const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const style=document.createElement('style');style.textContent=`#mcList{overflow:hidden;margin-top:12px}.mc-tools{display:flex;flex-wrap:wrap;gap:7px;align-items:center}.mc-row{position:relative;left:auto;right:auto;min-height:96px;padding:8px;display:grid;grid-template-columns:24px minmax(0,1fr) auto;grid-template-areas:'check text money' 'check actions actions';gap:5px 7px;align-items:start;border-bottom:1px solid #185579;overflow:visible}.mc-row input[type=checkbox]{grid-area:check;margin-top:4px}.mc-text{grid-area:text;min-width:0;overflow:visible;white-space:normal;overflow-wrap:anywhere}.mc-text b,.mc-text small{display:block;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.25}.mc-text b{font-size:.9rem}.mc-text small{font-size:.7rem;color:#acd0e5}.mc-money{grid-area:money;text-align:right;font-weight:900;white-space:nowrap}.mc-actions-row{grid-area:actions;display:flex;flex-wrap:wrap;gap:5px;min-width:0;width:100%;justify-content:flex-end}.mc-actions-row .mc-btn{font-size:.68rem;padding:5px 6px;white-space:normal;line-height:1.15;min-height:28px;max-width:100%}.mc-actions-row .bank-seen{background:#176b3a!important}.mc-actions-row .bank-not-seen{background:#6b7280!important}@media(max-width:430px){.mc-row{min-height:112px;padding:7px;grid-template-columns:22px minmax(0,1fr) auto}.mc-text b{font-size:.82rem}.mc-text small{font-size:.66rem}.mc-actions-row{justify-content:flex-start}.mc-actions-row .mc-btn{font-size:.6rem;padding:4px 5px}}`;document.head.append(style);const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const num=v=>Number(String(v??'').replace(/\s/g,'').replace(',','.'));
 const readPref=()=>{try{return JSON.parse(localStorage.getItem(PREF)||'{}')}catch{return {}}};
 let pref=readPref(), keepNext=false;
@@ -93,14 +93,14 @@ function refresh(reset=false){
  .sort((a,b)=>(b.month||'').localeCompare(a.month||'')||(b.date||'').localeCompare(a.date||'')||String(a.label).localeCompare(String(b.label)));
  const valid=new Set(rows.map(t=>t.id));for(const id of selected)if(!valid.has(id))selected.delete(id);
  el('mcCount').textContent=rows.length+' résultat(s) · '+selected.size+' sélectionné(s)';if(typeof bankBulk!=='undefined')updateBankBulkLabel();
- el('mcEmpty').hidden=!!rows.length;v.hidden=!rows.length;space.style.height=(LIST_TOP_OFFSET+rows.length*ROW)+'px';
+ el('mcEmpty').hidden=!!rows.length;v.hidden=!rows.length;space.style.height='auto';
  if(reset)v.scrollTop=0;draw();
 }
 function draw(){
- const LIST_TOP_OFFSET=76;const start=Math.max(0,Math.floor(Math.max(0,v.scrollTop-LIST_TOP_OFFSET)/ROW)-4),end=Math.min(rows.length,Math.ceil((Math.max(0,v.scrollTop-LIST_TOP_OFFSET)+(v.clientHeight||500))/ROW)+4);
+ const start=0,end=rows.length;
  const frag=document.createDocumentFragment();
  for(let i=start;i<end;i++){
-  const t=rows[i],paid=isPaid(t),r=make('div',{class:'mc-row'+(paid?' paid':'')});r.style.top=(LIST_TOP_OFFSET+i*ROW)+'px';
+  const t=rows[i],paid=isPaid(t),r=make('div',{class:'mc-row'+(paid?' paid':'')});r.style.top='';
   const check=make('input',{type:'checkbox','aria-label':'Sélectionner '+t.label});check.checked=selected.has(t.id);check.disabled=!!t.projected;
   check.onchange=()=>{check.checked?selected.add(t.id):selected.delete(t.id);el('mcCount').textContent=rows.length+' résultat(s) · '+selected.size+' sélectionné(s)';updateBankBulkLabel()};
   const text=make('div',{class:'mc-text'});const sourceLabel=t.type==='expense'?(sourceOf(t)==='card_lili'?'Carte Lili':sourceOf(t)==='card_vincent'?'Carte Vincent':'Compte courant'):'Revenu';text.append(make('b',{},t.label||'Sans libellé'),make('small',{},[t.date||t.month,sourceLabel,t.category||'Revenu',t.projected?'Prévision':paid?'Pointé':'À pointer'].filter(Boolean).join(' · ')));
@@ -152,7 +152,7 @@ el('mcEditForm').onsubmit=e=>{e.preventDefault();const t=editTarget,n=num(el('mc
 };
 const menu=make('dialog',{id:'mcMenu'});menu.innerHTML=`<div class="mc-menu-buttons"><div class="mc-head"><strong>Plus</strong><button class="mc-btn" id="mcMenuClose">✕</button></div>
 <button class="mc-btn" id="mcSettings">Réglages cartes différées</button><button class="mc-btn" id="mcBackup">Exporter sauvegarde</button>
-<button class="mc-btn" id="mcRestore">Importer sauvegarde</button><button class="mc-btn" id="mcSync">Synchronisation</button><span class="mc-muted">Mes Comptes V0.5.63</span></div>`;document.body.append(menu);
+<button class="mc-btn" id="mcRestore">Importer sauvegarde</button><button class="mc-btn" id="mcSync">Synchronisation</button><span class="mc-muted">Mes Comptes V0.5.64</span></div>`;document.body.append(menu);
 el('bottomSettings').onclick=()=>menu.showModal();el('sideSettings').onclick=()=>menu.showModal();
 el('mcMenuClose').onclick=()=>menu.close();
 el('mcSettings').onclick=()=>{menu.close();el('settings').click()};
