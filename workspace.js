@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const VERSION='0.5.62', PREF='mes-comptes-express-preferences-v1', ROW=58;
+const VERSION='0.5.63', PREF='mes-comptes-express-preferences-v1', ROW=58;
 const el=id=>document.getElementById(id);
 const make=(tag,attrs={},txt='')=>{const n=document.createElement(tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(txt)n.textContent=txt;return n};
 function pageConfirm(message){return new Promise(resolve=>{let d=document.getElementById('mcPageConfirm');if(!d){d=make('dialog',{id:'mcPageConfirm'});d.innerHTML='<form method="dialog" class="mc-form"><strong id="mcConfirmText"></strong><div class="mc-actions"><button value="cancel" class="mc-btn">Annuler</button><button value="ok" class="mc-btn primary">Confirmer</button></div></form>';document.body.append(d)}el('mcConfirmText').textContent=message;d.returnValue='cancel';d.onclose=()=>resolve(d.returnValue==='ok');d.showModal()})}
@@ -76,7 +76,7 @@ panel.innerHTML=`<div class="mc-tools"><input id="mcSearch" type="search" placeh
 <div id="mcViewport"><div id="mcSpace"></div></div>`;
 document.querySelector('#accountsView .grid').before(panel);
 const v=el('mcViewport'),space=el('mcSpace'), selected=new Set();
-let rows=[],frame=0,lastSignature='';
+let rows=[],frame=0,lastSignature='';function updateBankBulkLabel(){if(typeof bankBulk==='undefined')return;const eligible=[...selected].map(id=>rows.find(t=>t.id===id)).filter(t=>t&&!isPaid(t)&&!t.bankSeen);if(!eligible.length){bankBulk.textContent='Coche des lignes puis marque affichées banque';bankBulk.disabled=true}else{bankBulk.textContent=`Marquer affichées banque (${eligible.length}) · ${euro.format(eligible.reduce((s,t)=>s+Number(t.amount||0),0))}`;bankBulk.disabled=false}}
 const bankBulk=make('button',{class:'mc-btn',type:'button',id:'mcBankBulk'},'Marquer affichées banque (0)');el('mcBulk').after(bankBulk);
 [...cat.options].map(o=>o.value).forEach(c=>el('mcFilterCat').append(make('option',{value:c},c)));
 function isPaid(t){return t.type==='income'?t.incomeStatus==='received':expenseRemaining(t)<=0}
@@ -92,17 +92,17 @@ function refresh(reset=false){
  rows=base.filter(t=>(t.type==='expense'||t.type==='income')&&(!pending||!isPaid(t))&&(!owner||(t.type==='expense'&&sourceOf(t)===owner))&&(!c||t.category===c)&&matches(t,q))
  .sort((a,b)=>(b.month||'').localeCompare(a.month||'')||(b.date||'').localeCompare(a.date||'')||String(a.label).localeCompare(String(b.label)));
  const valid=new Set(rows.map(t=>t.id));for(const id of selected)if(!valid.has(id))selected.delete(id);
- el('mcCount').textContent=rows.length+' résultat(s) · '+selected.size+' sélectionné(s)';if(typeof bankBulk!=='undefined'){const eligible=[...selected].map(id=>rows.find(t=>t.id===id)).filter(t=>t&&!isPaid(t)&&!t.bankSeen);bankBulk.textContent=`Marquer affichées banque (${eligible.length}) · ${euro.format(eligible.reduce((s,t)=>s+Number(t.amount||0),0))}`;}
- el('mcEmpty').hidden=!!rows.length;v.hidden=!rows.length;space.style.height=(rows.length*ROW)+'px';
+ el('mcCount').textContent=rows.length+' résultat(s) · '+selected.size+' sélectionné(s)';if(typeof bankBulk!=='undefined')updateBankBulkLabel();
+ el('mcEmpty').hidden=!!rows.length;v.hidden=!rows.length;space.style.height=(LIST_TOP_OFFSET+rows.length*ROW)+'px';
  if(reset)v.scrollTop=0;draw();
 }
 function draw(){
- const start=Math.max(0,Math.floor(v.scrollTop/ROW)-4),end=Math.min(rows.length,Math.ceil((v.scrollTop+(v.clientHeight||500))/ROW)+4);
+ const LIST_TOP_OFFSET=76;const start=Math.max(0,Math.floor(Math.max(0,v.scrollTop-LIST_TOP_OFFSET)/ROW)-4),end=Math.min(rows.length,Math.ceil((Math.max(0,v.scrollTop-LIST_TOP_OFFSET)+(v.clientHeight||500))/ROW)+4);
  const frag=document.createDocumentFragment();
  for(let i=start;i<end;i++){
-  const t=rows[i],paid=isPaid(t),r=make('div',{class:'mc-row'+(paid?' paid':'')});r.style.top=(i*ROW)+'px';
+  const t=rows[i],paid=isPaid(t),r=make('div',{class:'mc-row'+(paid?' paid':'')});r.style.top=(LIST_TOP_OFFSET+i*ROW)+'px';
   const check=make('input',{type:'checkbox','aria-label':'Sélectionner '+t.label});check.checked=selected.has(t.id);check.disabled=!!t.projected;
-  check.onchange=()=>{check.checked?selected.add(t.id):selected.delete(t.id);el('mcCount').textContent=rows.length+' résultat(s) · '+selected.size+' sélectionné(s)'};
+  check.onchange=()=>{check.checked?selected.add(t.id):selected.delete(t.id);el('mcCount').textContent=rows.length+' résultat(s) · '+selected.size+' sélectionné(s)';updateBankBulkLabel()};
   const text=make('div',{class:'mc-text'});const sourceLabel=t.type==='expense'?(sourceOf(t)==='card_lili'?'Carte Lili':sourceOf(t)==='card_vincent'?'Carte Vincent':'Compte courant'):'Revenu';text.append(make('b',{},t.label||'Sans libellé'),make('small',{},[t.date||t.month,sourceLabel,t.category||'Revenu',t.projected?'Prévision':paid?'Pointé':'À pointer'].filter(Boolean).join(' · ')));
   const money=make('span',{class:'mc-money'},euro.format(Number(t.amount)||0));
   const point=make('button',{class:'mc-btn',type:'button','aria-label':paid?'Annuler le pointage':'Pointer'},paid?'Pointé ✓':'Pointer');point.disabled=!!t.projected;
@@ -152,7 +152,7 @@ el('mcEditForm').onsubmit=e=>{e.preventDefault();const t=editTarget,n=num(el('mc
 };
 const menu=make('dialog',{id:'mcMenu'});menu.innerHTML=`<div class="mc-menu-buttons"><div class="mc-head"><strong>Plus</strong><button class="mc-btn" id="mcMenuClose">✕</button></div>
 <button class="mc-btn" id="mcSettings">Réglages cartes différées</button><button class="mc-btn" id="mcBackup">Exporter sauvegarde</button>
-<button class="mc-btn" id="mcRestore">Importer sauvegarde</button><button class="mc-btn" id="mcSync">Synchronisation</button><span class="mc-muted">Mes Comptes V0.5.62</span></div>`;document.body.append(menu);
+<button class="mc-btn" id="mcRestore">Importer sauvegarde</button><button class="mc-btn" id="mcSync">Synchronisation</button><span class="mc-muted">Mes Comptes V0.5.63</span></div>`;document.body.append(menu);
 el('bottomSettings').onclick=()=>menu.showModal();el('sideSettings').onclick=()=>menu.showModal();
 el('mcMenuClose').onclick=()=>menu.close();
 el('mcSettings').onclick=()=>{menu.close();el('settings').click()};
