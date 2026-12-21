@@ -1,10 +1,10 @@
 (function(){
 'use strict';
-const VERSION='0.5.59', PREF='mes-comptes-express-preferences-v1', ROW=58;
+const VERSION='0.5.60', PREF='mes-comptes-express-preferences-v1', ROW=58;
 const el=id=>document.getElementById(id);
 const make=(tag,attrs={},txt='')=>{const n=document.createElement(tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(txt)n.textContent=txt;return n};
 function pageConfirm(message){return new Promise(resolve=>{let d=document.getElementById('mcPageConfirm');if(!d){d=make('dialog',{id:'mcPageConfirm'});d.innerHTML='<form method="dialog" class="mc-form"><strong id="mcConfirmText"></strong><div class="mc-actions"><button value="cancel" class="mc-btn">Annuler</button><button value="ok" class="mc-btn primary">Confirmer</button></div></form>';document.body.append(d)}el('mcConfirmText').textContent=message;d.returnValue='cancel';d.onclose=()=>resolve(d.returnValue==='ok');d.showModal()})}
-const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const style= document.createElement('style');style.textContent=`#mcList{overflow:hidden;margin-top:12px}.mc-tools{display:flex;flex-wrap:wrap;gap:7px;align-items:center}.mc-tools>*{min-width:0}.mc-row{position:absolute;left:0;right:0;min-height:72px;padding:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'text money' 'text actions';gap:4px 8px;align-items:center;border-bottom:1px solid #185579;overflow:hidden}.mc-text{grid-area:text;min-width:0;overflow:hidden}.mc-text b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mc-text small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mc-money{grid-area:money;text-align:right;font-weight:900;white-space:nowrap}.mc-row .mc-btn{font-size:.7rem;padding:5px 6px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}.mc-row .mc-btn.danger{color:#ff9da7}.mc-row>*:nth-child(1){grid-area:check}.mc-row .mc-text{grid-area:text}.mc-row input[type=checkbox]{grid-area:check;position:absolute;left:5px;top:8px}.mc-row .mc-text{padding-left:24px}.mc-row .bank-seen,.mc-row .bank-not-seen{grid-area:actions;justify-self:end}.mc-row .mc-btn:nth-last-child(-n+3){grid-area:actions}.mc-row{display:flex;flex-wrap:wrap;align-items:center}.mc-row .mc-text{flex:1 1 150px;min-width:0}.mc-row .mc-money{flex:0 0 auto}.mc-row .mc-btn{flex:0 1 auto}@media(max-width:390px){.mc-row{font-size:.82rem;padding:7px}.mc-row .mc-btn{font-size:.62rem;padding:4px 5px}.mc-tools{font-size:.78rem}#mcViewport{overflow-x:hidden}}`;document.head.append(style);\nconst today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const num=v=>Number(String(v??'').replace(/\s/g,'').replace(',','.'));
 const readPref=()=>{try{return JSON.parse(localStorage.getItem(PREF)||'{}')}catch{return {}}};
 let pref=readPref(), keepNext=false;
@@ -152,7 +152,7 @@ el('mcEditForm').onsubmit=e=>{e.preventDefault();const t=editTarget,n=num(el('mc
 };
 const menu=make('dialog',{id:'mcMenu'});menu.innerHTML=`<div class="mc-menu-buttons"><div class="mc-head"><strong>Plus</strong><button class="mc-btn" id="mcMenuClose">✕</button></div>
 <button class="mc-btn" id="mcSettings">Réglages cartes différées</button><button class="mc-btn" id="mcBackup">Exporter sauvegarde</button>
-<button class="mc-btn" id="mcRestore">Importer sauvegarde</button><button class="mc-btn" id="mcSync">Synchronisation</button><span class="mc-muted">Mes Comptes V0.5.59</span></div>`;document.body.append(menu);
+<button class="mc-btn" id="mcRestore">Importer sauvegarde</button><button class="mc-btn" id="mcSync">Synchronisation</button><span class="mc-muted">Mes Comptes V0.5.60</span></div>`;document.body.append(menu);
 el('bottomSettings').onclick=()=>menu.showModal();el('sideSettings').onclick=()=>menu.showModal();
 el('mcMenuClose').onclick=()=>menu.close();
 el('mcSettings').onclick=()=>{menu.close();el('settings').click()};
