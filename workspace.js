@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const VERSION='0.5.53', PREF='mes-comptes-express-preferences-v1', ROW=58;
+const VERSION='0.5.54', PREF='mes-comptes-express-preferences-v1', ROW=58;
 const el=id=>document.getElementById(id);
 const make=(tag,attrs={},txt='')=>{const n=document.createElement(tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(txt)n.textContent=txt;return n};
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -103,7 +103,7 @@ function draw(){
   check.onchange=()=>{check.checked?selected.add(t.id):selected.delete(t.id);el('mcCount').textContent=rows.length+' résultat(s) · '+selected.size+' sélectionné(s)'};
   const text=make('div',{class:'mc-text'});text.append(make('b',{},t.label||'Sans libellé'),make('small',{},[t.date||t.month,t.category||'Revenu',t.projected?'Prévision':paid?'Pointé':'À pointer'].filter(Boolean).join(' · ')));
   const money=make('span',{class:'mc-money'},euro.format(Number(t.amount)||0));
-  const point=make('button',{class:'mc-btn',type:'button','aria-label':paid?'Annuler le pointage':'Pointer'},paid?'↩':'✓');point.disabled=!!t.projected;
+  const point=make('button',{class:'mc-btn',type:'button','aria-label':paid?'Annuler le pointage':'Pointer'},paid?'Pointé ✓':'Pointer');point.disabled=!!t.projected;
   point.onclick=()=>{if(toggle(t))changed()};
   const bank=make('button',{class:'mc-btn '+(t.bankSeen?'bank-seen':'bank-not-seen'),type:'button','aria-label':t.bankSeen?'Annuler l’affichage banque':'Marquer affiché à la banque'},t.bankSeen?'Affiché banque ✓':'Pas encore affiché banque');bank.style.cssText=t.bankSeen?'background:#176b3a;color:#fff;border-color:#42b878;font-weight:800':'background:#6b7280;color:#fff;border-color:#aeb4bd;font-weight:700';bank.disabled=!!t.projected;
   bank.onclick=()=>{if(t.bankSeen){t.bankSeen=false;delete t.bankAmount;t.bankSeenAt='';changed();return}const raw=prompt('Montant exact affiché par la banque pour cette opération :',String(t.amount).replace('.',','));if(raw===null)return;const n=num(raw);if(!Number.isFinite(n)||n<0){alert('Montant bancaire invalide.');return}t.bankSeen=true;t.bankAmount=round(n);t.bankSeenAt=new Date().toISOString();changed()};
@@ -147,7 +147,7 @@ el('mcEditForm').onsubmit=e=>{e.preventDefault();const t=editTarget,n=num(el('mc
 };
 const menu=make('dialog',{id:'mcMenu'});menu.innerHTML=`<div class="mc-menu-buttons"><div class="mc-head"><strong>Plus</strong><button class="mc-btn" id="mcMenuClose">✕</button></div>
 <button class="mc-btn" id="mcSettings">Réglages cartes différées</button><button class="mc-btn" id="mcBackup">Exporter sauvegarde</button>
-<button class="mc-btn" id="mcRestore">Importer sauvegarde</button><button class="mc-btn" id="mcSync">Synchronisation</button><span class="mc-muted">Mes Comptes V0.5.53</span></div>`;document.body.append(menu);
+<button class="mc-btn" id="mcRestore">Importer sauvegarde</button><button class="mc-btn" id="mcSync">Synchronisation</button><span class="mc-muted">Mes Comptes V0.5.54</span></div>`;document.body.append(menu);
 el('bottomSettings').onclick=()=>menu.showModal();el('sideSettings').onclick=()=>menu.showModal();
 el('mcMenuClose').onclick=()=>menu.close();
 el('mcSettings').onclick=()=>{menu.close();el('settings').click()};
