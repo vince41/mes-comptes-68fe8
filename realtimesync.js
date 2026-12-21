@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 
-const SYNC_VERSION='0.5.48';
+const SYNC_VERSION='0.5.49';
 const FIREBASE_CONFIG={
   apiKey:'AIzaSyDSSVTMzZ-0ApuChCuocpX0kc0AGb9dxAQ',
   authDomain:'famille-tdah.firebaseapp.com',
@@ -378,9 +378,19 @@ function syncErrorMessage(code){return ({
   'unknown-code':'foyer introuvable — vérifie le code',
   'firebase-unavailable':'Firebase inaccessible — vérifie le réseau',
   'firebase-auth':'authentification Firebase indisponible',
+  'permission-denied':'Accès Firebase refusé — règles Realtime Database (permission-denied)',
+  'auth/unauthorized-domain':'Domaine non autorisé dans Firebase Authentication',
+  'auth/network-request-failed':'Firebase Auth — erreur réseau réelle',
   'network':'réseau indisponible',
   'empty-remote':'foyer vide refusé — aucune donnée remplacée'
 }[code]||'synchronisation impossible — réessaie après vérification du réseau')}
+function classifyFirebaseError(e){
+  const c=String(e?.code||'');
+  if(c==='PERMISSION_DENIED'||c==='permission-denied')return 'permission-denied';
+  if(c==='auth/unauthorized-domain'||c==='auth/network-request-failed')return c;
+  if(c.startsWith('auth/'))return 'firebase-auth';
+  return navigator.onLine?'firebase-unavailable':'network';
+}
 function openSyncDialog(){
   ensureUi();renderSyncDialog();
   const d=document.getElementById('mcSyncDialog');
@@ -456,14 +466,14 @@ async function connect(requestedRole){
     remoteRef.on('value',snap=>{
       const payload=snap.val();
       if(!payload||!payload.ciphertext)return;
-      receiveRemote(payload,false).catch(err=>{console.error(err);setStatus('error','Erreur synchro');});
+      receiveRemote(payload,false).catch(err=>{console.error(err);lastConnectError=classifyFirebaseError(err);setStatus('error',syncErrorMessage(lastConnectError));});
     },err=>{console.error(err);setStatus('error','Synchro refusée');});
     initialSnapshotHandled=true;
     return true;
   }catch(e){
     console.error('Mes Comptes sync connect',e);
     connecting=false;connected=false;
-    if(!lastConnectError)lastConnectError=(navigator.onLine?'firebase-unavailable':'network');
+    if(!lastConnectError)lastConnectError=classifyFirebaseError(e);
     setStatus('error',syncErrorMessage(lastConnectError));
     return false;
   }
@@ -530,7 +540,7 @@ async function pushNow(reason){
     return true;
   }catch(e){
     console.error('Mes Comptes sync push',reason,e);
-    lastConnectError=navigator.onLine?'firebase-unavailable':'network';
+    lastConnectError=classifyFirebaseError(e);
     setStatus('error',syncErrorMessage(lastConnectError));
     return false;
   }
