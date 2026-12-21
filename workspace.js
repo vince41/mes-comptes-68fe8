@@ -75,7 +75,8 @@ panel.innerHTML=`<div class="mc-tools"><input id="mcSearch" type="search" placeh
 <div id="mcViewport"><div id="mcSpace"></div></div>`;
 document.querySelector('#accountsView .grid').before(panel);
 const v=el('mcViewport'),space=el('mcSpace'), selected=new Set();
-let rows=[],frame=0,lastSignature='';\nconst bankBulk=make('button',{class:'mc-btn',type:'button',id:'mcBankBulk'},'Marquer affichées banque (0)');el('mcBulk').after(bankBulk);
+let rows=[],frame=0,lastSignature='';
+const bankBulk=make('button',{class:'mc-btn',type:'button',id:'mcBankBulk'},'Marquer affichées banque (0)');el('mcBulk').after(bankBulk);
 [...cat.options].map(o=>o.value).forEach(c=>el('mcFilterCat').append(make('option',{value:c},c)));
 function isPaid(t){return t.type==='income'?t.incomeStatus==='received':expenseRemaining(t)<=0}
 function matches(t,q){
@@ -123,7 +124,8 @@ function toggle(t){
 }
 function removeTransaction(t){if(!t||!confirm(`Supprimer définitivement « ${t.label||'cette opération'} » ?`))return;state.transactions=(state.transactions||[]).filter(x=>x.id!==t.id);state.deletedTransactionIds=Array.isArray(state.deletedTransactionIds)?state.deletedTransactionIds:[];if(!state.deletedTransactionIds.includes(t.id))state.deletedTransactionIds.push(t.id);state.operationTombstones=Array.isArray(state.operationTombstones)?state.operationTombstones:[];if(!state.operationTombstones.some(x=>String(x.id)===String(t.id)))state.operationTombstones.push({id:String(t.id),signature:String(t.id),at:new Date().toISOString()});try{localStorage.setItem('mes-comptes-deletion-journal-v1',JSON.stringify(state.operationTombstones))}catch{};save();refresh();document.dispatchEvent(new CustomEvent('mc:changed'));}
 function changed(){const y=v.scrollTop,outer=window.scrollY;save();refresh();document.dispatchEvent(new CustomEvent('mc:changed'));v.scrollTop=y;window.scrollTo(0,outer)}
-bankBulk.onclick=()=>{const eligible=[...selected].map(id=>rows.find(t=>t.id===id)).filter(t=>t&&!isPaid(t)&&!t.bankSeen);if(!eligible.length){alert('Sélectionne des opérations non pointées et non affichées banque.');return}const total=eligible.reduce((s,t)=>s+Number(t.amount||0),0);if(!confirm(`Marquer ${eligible.length} opération(s) comme affichées banque pour ${euro.format(total)} ?`))return;for(const t of eligible){t.bankSeen=true;t.bankAmount=round(Number(t.amount||0));t.bankSeenAt=new Date().toISOString()}selected.clear();changed()};\nel('mcBulk').onclick=()=>{if(!selected.size){alert('Sélectionne les opérations à pointer.');return}
+bankBulk.onclick=()=>{const eligible=[...selected].map(id=>rows.find(t=>t.id===id)).filter(t=>t&&!isPaid(t)&&!t.bankSeen);if(!eligible.length){alert('Sélectionne des opérations non pointées et non affichées banque.');return}const total=eligible.reduce((s,t)=>s+Number(t.amount||0),0);if(!confirm(`Marquer ${eligible.length} opération(s) comme affichées banque pour ${euro.format(total)} ?`))return;for(const t of eligible){t.bankSeen=true;t.bankAmount=round(Number(t.amount||0));t.bankSeenAt=new Date().toISOString()}selected.clear();changed()};
+el('mcBulk').onclick=()=>{if(!selected.size){alert('Sélectionne les opérations à pointer.');return}
  if(!confirm('Pointer les opérations sélectionnées ? Les opérations à plusieurs passages seront ignorées.'))return;
  let n=0,skip=0;for(const t of state.transactions){if(!selected.has(t.id)||isPaid(t))continue;if(Number(t.debitPartCount||1)>1||Array.isArray(t.debitParts)&&t.debitParts.length){skip++;continue}if(toggle(t))n++}
  selected.clear();changed();if(skip)alert(skip+' opération(s) à plusieurs passages à pointer en détail.');
