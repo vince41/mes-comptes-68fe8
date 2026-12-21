@@ -1,8 +1,9 @@
 (function(){
 'use strict';
-const VERSION='0.5.58', PREF='mes-comptes-express-preferences-v1', ROW=58;
+const VERSION='0.5.59', PREF='mes-comptes-express-preferences-v1', ROW=58;
 const el=id=>document.getElementById(id);
 const make=(tag,attrs={},txt='')=>{const n=document.createElement(tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(txt)n.textContent=txt;return n};
+function pageConfirm(message){return new Promise(resolve=>{let d=document.getElementById('mcPageConfirm');if(!d){d=make('dialog',{id:'mcPageConfirm'});d.innerHTML='<form method="dialog" class="mc-form"><strong id="mcConfirmText"></strong><div class="mc-actions"><button value="cancel" class="mc-btn">Annuler</button><button value="ok" class="mc-btn primary">Confirmer</button></div></form>';document.body.append(d)}el('mcConfirmText').textContent=message;d.returnValue='cancel';d.onclose=()=>resolve(d.returnValue==='ok');d.showModal()})}
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const num=v=>Number(String(v??'').replace(/\s/g,'').replace(',','.'));
 const readPref=()=>{try{return JSON.parse(localStorage.getItem(PREF)||'{}')}catch{return {}}};
@@ -107,7 +108,7 @@ function draw(){
   const point=make('button',{class:'mc-btn',type:'button','aria-label':paid?'Annuler le pointage':'Pointer'},paid?'Pointé ✓':'Pointer');point.disabled=!!t.projected;
   point.onclick=()=>{if(toggle(t))changed()};
   const bankVisible=isPaid(t)||t.bankSeen===true;const bank=make('button',{class:'mc-btn '+(bankVisible?'bank-seen':'bank-not-seen'),type:'button','aria-label':bankVisible?'Annuler l’affichage banque':'Marquer affiché à la banque'},bankVisible?'Affiché banque ✓':'Pas encore affiché banque');bank.style.cssText=bankVisible?'background:#176b3a;color:#fff;border-color:#42b878;font-weight:800':'background:#6b7280;color:#fff;border-color:#aeb4bd;font-weight:700';bank.disabled=!!t.projected||isPaid(t);
-  bank.onclick=()=>{if(isPaid(t))return;if(t.bankSeen){t.bankSeen=false;delete t.bankAmount;t.bankSeenAt='';changed();return}const n=Number(t.amount||0);if(!Number.isFinite(n)||n<0)return;t.bankSeen=true;t.bankAmount=round(n);t.bankSeenAt=new Date().toISOString();changed()};
+  bank.onclick=()=>{if(isPaid(t))return;if(t.bankSeen){t.bankSeen=false;delete t.bankAmount;t.bankSeenAt='';t.bankSeenUpdatedAt=Date.now();changed();return}const n=Number(t.amount||0);if(!Number.isFinite(n)||n<0)return;t.bankSeen=true;t.bankAmount=round(n);t.bankSeenAt=new Date().toISOString();t.bankSeenUpdatedAt=Date.now();changed()};
   const edit=make('button',{class:'mc-btn',type:'button','aria-label':'Modifier'},'✎');edit.onclick=()=>quickEdit(t); const remove=make('button',{class:'mc-btn danger',type:'button','aria-label':'Supprimer'},'Supprimer');remove.onclick=()=>removeTransaction(t);
   r.append(check,text,money,bank,point,edit,remove);frag.append(r);
  }
@@ -120,11 +121,11 @@ function toggle(t){
   alert('Cette opération a plusieurs passages. Ouvre la fiche détaillée pour les pointer.');
   openTx(t.type,t);return false;
  }
- t.debitedAmount=isPaid(t)?0:Number(t.amount);return true;
+ t.debitedAmount=isPaid(t)?0:Number(t.amount);t.pointedUpdatedAt=Date.now();return true;
 }
-function removeTransaction(t){if(!t||!confirm(`Supprimer définitivement « ${t.label||'cette opération'} » ?`))return;state.transactions=(state.transactions||[]).filter(x=>x.id!==t.id);state.deletedTransactionIds=Array.isArray(state.deletedTransactionIds)?state.deletedTransactionIds:[];if(!state.deletedTransactionIds.includes(t.id))state.deletedTransactionIds.push(t.id);state.operationTombstones=Array.isArray(state.operationTombstones)?state.operationTombstones:[];if(!state.operationTombstones.some(x=>String(x.id)===String(t.id)))state.operationTombstones.push({id:String(t.id),signature:String(t.id),at:new Date().toISOString()});try{localStorage.setItem('mes-comptes-deletion-journal-v1',JSON.stringify(state.operationTombstones))}catch{};save();refresh();document.dispatchEvent(new CustomEvent('mc:changed'));}
+async function removeTransaction(t){if(!t||!(await pageConfirm(`Supprimer définitivement « ${t.label||'cette opération'} » ?`)))return;state.transactions=(state.transactions||[]).filter(x=>x.id!==t.id);state.deletedTransactionIds=Array.isArray(state.deletedTransactionIds)?state.deletedTransactionIds:[];if(!state.deletedTransactionIds.includes(t.id))state.deletedTransactionIds.push(t.id);state.operationTombstones=Array.isArray(state.operationTombstones)?state.operationTombstones:[];if(!state.operationTombstones.some(x=>String(x.id)===String(t.id)))state.operationTombstones.push({id:String(t.id),signature:String(t.id),at:new Date().toISOString()});try{localStorage.setItem('mes-comptes-deletion-journal-v1',JSON.stringify(state.operationTombstones))}catch{};save();refresh();document.dispatchEvent(new CustomEvent('mc:changed'));}
 function changed(){const y=v.scrollTop,outer=window.scrollY;save();refresh();document.dispatchEvent(new CustomEvent('mc:changed'));v.scrollTop=y;window.scrollTo(0,outer)}
-bankBulk.onclick=()=>{const eligible=[...selected].map(id=>rows.find(t=>t.id===id)).filter(t=>t&&!isPaid(t)&&!t.bankSeen);if(!eligible.length){alert('Sélectionne des opérations non pointées et non affichées banque.');return}const total=eligible.reduce((s,t)=>s+Number(t.amount||0),0);if(!confirm(`Marquer ${eligible.length} opération(s) comme affichées banque pour ${euro.format(total)} ?`))return;for(const t of eligible){t.bankSeen=true;t.bankAmount=round(Number(t.amount||0));t.bankSeenAt=new Date().toISOString()}selected.clear();changed()};
+bankBulk.onclick=async()=>{const eligible=[...selected].map(id=>rows.find(t=>t.id===id)).filter(t=>t&&!isPaid(t)&&!t.bankSeen);if(!eligible.length){alert('Sélectionne des opérations non pointées et non affichées banque.');return}const total=eligible.reduce((s,t)=>s+Number(t.amount||0),0);if(!(await pageConfirm(`Marquer ${eligible.length} opération(s) comme affichées banque pour ${euro.format(total)} ?`)))return;for(const t of eligible){t.bankSeen=true;t.bankAmount=round(Number(t.amount||0));t.bankSeenAt=new Date().toISOString();t.bankSeenUpdatedAt=Date.now()}selected.clear();changed()};
 el('mcBulk').onclick=()=>{if(!selected.size){alert('Sélectionne les opérations à pointer.');return}
  if(!confirm('Pointer les opérations sélectionnées ? Les opérations à plusieurs passages seront ignorées.'))return;
  let n=0,skip=0;for(const t of state.transactions){if(!selected.has(t.id)||isPaid(t))continue;if(Number(t.debitPartCount||1)>1||Array.isArray(t.debitParts)&&t.debitParts.length){skip++;continue}if(toggle(t))n++}
@@ -151,7 +152,7 @@ el('mcEditForm').onsubmit=e=>{e.preventDefault();const t=editTarget,n=num(el('mc
 };
 const menu=make('dialog',{id:'mcMenu'});menu.innerHTML=`<div class="mc-menu-buttons"><div class="mc-head"><strong>Plus</strong><button class="mc-btn" id="mcMenuClose">✕</button></div>
 <button class="mc-btn" id="mcSettings">Réglages cartes différées</button><button class="mc-btn" id="mcBackup">Exporter sauvegarde</button>
-<button class="mc-btn" id="mcRestore">Importer sauvegarde</button><button class="mc-btn" id="mcSync">Synchronisation</button><span class="mc-muted">Mes Comptes V0.5.58</span></div>`;document.body.append(menu);
+<button class="mc-btn" id="mcRestore">Importer sauvegarde</button><button class="mc-btn" id="mcSync">Synchronisation</button><span class="mc-muted">Mes Comptes V0.5.59</span></div>`;document.body.append(menu);
 el('bottomSettings').onclick=()=>menu.showModal();el('sideSettings').onclick=()=>menu.showModal();
 el('mcMenuClose').onclick=()=>menu.close();
 el('mcSettings').onclick=()=>{menu.close();el('settings').click()};
