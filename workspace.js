@@ -121,7 +121,8 @@ function toggle(t){
  }
  t.debitedAmount=isPaid(t)?0:Number(t.amount);return true;
 }
-function removeTransaction(t){if(!t||!confirm(`Supprimer définitivement « ${t.label||'cette opération'} » ?`))return;state.transactions=(state.transactions||[]).filter(x=>x.id!==t.id);state.deletedTransactionIds=Array.isArray(state.deletedTransactionIds)?state.deletedTransactionIds:[];if(!state.deletedTransactionIds.includes(t.id))state.deletedTransactionIds.push(t.id);save();refresh();document.dispatchEvent(new CustomEvent('mc:changed'));}\nfunction changed(){const y=v.scrollTop,outer=window.scrollY;save();refresh();document.dispatchEvent(new CustomEvent('mc:changed'));v.scrollTop=y;window.scrollTo(0,outer)}
+function removeTransaction(t){if(!t||!confirm(`Supprimer définitivement « ${t.label||'cette opération'} » ?`))return;state.transactions=(state.transactions||[]).filter(x=>x.id!==t.id);state.deletedTransactionIds=Array.isArray(state.deletedTransactionIds)?state.deletedTransactionIds:[];if(!state.deletedTransactionIds.includes(t.id))state.deletedTransactionIds.push(t.id);save();refresh();document.dispatchEvent(new CustomEvent('mc:changed'));}
+function changed(){const y=v.scrollTop,outer=window.scrollY;save();refresh();document.dispatchEvent(new CustomEvent('mc:changed'));v.scrollTop=y;window.scrollTo(0,outer)}
 el('mcBulk').onclick=()=>{if(!selected.size){alert('Sélectionne les opérations à pointer.');return}
  if(!confirm('Pointer les opérations sélectionnées ? Les opérations à plusieurs passages seront ignorées.'))return;
  let n=0,skip=0;for(const t of state.transactions){if(!selected.has(t.id)||isPaid(t))continue;if(Number(t.debitPartCount||1)>1||Array.isArray(t.debitParts)&&t.debitParts.length){skip++;continue}if(toggle(t))n++}
@@ -138,7 +139,8 @@ let editTarget=null;
 function quickEdit(t){if(t.projected){const b=make('button',{'data-action':'projectEdit','data-id':t.id});document.body.append(b);b.click();b.remove();return}
  editTarget=t;el('mcEditTitle').textContent=t.label;el('mcEditAmount').value=String(t.amount).replace('.',',');el('mcEditCat').value=t.category||autoCategory(t);edit.showModal()}
 el('mcEditClose').onclick=()=>edit.close();
-el('mcDelete').onclick=()=>{const t=editTarget;edit.close();if(t)removeTransaction(t)};\nel('mcDetail').onclick=()=>{edit.close();if(editTarget)openTx(editTarget.type,editTarget)};
+el('mcDelete').onclick=()=>{const t=editTarget;edit.close();if(t)removeTransaction(t)};
+el('mcDetail').onclick=()=>{edit.close();if(editTarget)openTx(editTarget.type,editTarget)};
 el('mcEditForm').onsubmit=e=>{e.preventDefault();const t=editTarget,n=num(el('mcEditAmount').value);if(!t||!Number.isFinite(n)||n<=0)return;
  if(t.type==='expense'&&n<expenseDebited(t)){alert('Le montant ne peut pas être inférieur au montant déjà pointé.');return}
  const old=Number(t.amount)||0,ratio=old?n/old:1;
