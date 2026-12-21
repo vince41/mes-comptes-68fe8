@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 
-const SYNC_VERSION='0.5.49';
+const SYNC_VERSION='0.5.59';
 const FIREBASE_CONFIG={
   apiKey:'AIzaSyDSSVTMzZ-0ApuChCuocpX0kc0AGb9dxAQ',
   authDomain:'famille-tdah.firebaseapp.com',
@@ -146,8 +146,20 @@ function mergeRemoteState(incoming,local,mergePending){
     // Fusion des transactions par ID : on conserve les ajouts des deux appareils,
     // la copie locale prime pour un même ID pendant une modification non envoyée.
     const map=new Map();
-    for(const t of Array.isArray(incoming.transactions)?incoming.transactions:[])if(t?.id)map.set(String(t.id),t);
-    for(const t of Array.isArray(local.transactions)?local.transactions:[])if(t?.id)map.set(String(t.id),t);
+    for(const t of Array.isArray(incoming.transactions)?incoming.transactions:[])if(t?.id)map.set(String(t.id),{...t});
+    for(const t of Array.isArray(local.transactions)?local.transactions:[]){
+      if(!t?.id)continue; const key=String(t.id), prior=map.get(key); if(!prior){map.set(key,{...t});continue}
+      const merged={...prior,...t};
+      const bankLocal=Number(t.bankSeenUpdatedAt||0),bankRemote=Number(prior.bankSeenUpdatedAt||0);
+      if(bankLocal>bankRemote) { merged.bankSeen=t.bankSeen===true; merged.bankAmount=t.bankAmount; merged.bankSeenAt=t.bankSeenAt; merged.bankSeenUpdatedAt=t.bankSeenUpdatedAt; }
+      else if(bankRemote>bankLocal) { merged.bankSeen=prior.bankSeen===true; merged.bankAmount=prior.bankAmount; merged.bankSeenAt=prior.bankSeenAt; merged.bankSeenUpdatedAt=prior.bankSeenUpdatedAt; }
+      else if(!bankLocal&&!bankRemote) { if(t.bankSeen===true||prior.bankSeen===true){merged.bankSeen=true;merged.bankAmount=t.bankSeen===true?t.bankAmount:prior.bankAmount;} }
+      const pointLocal=Number(t.pointedUpdatedAt||0),pointRemote=Number(prior.pointedUpdatedAt||0);
+      if(pointLocal>pointRemote){merged.debitedAmount=t.debitedAmount;merged.pointedUpdatedAt=t.pointedUpdatedAt}
+      else if(pointRemote>pointLocal){merged.debitedAmount=prior.debitedAmount;merged.pointedUpdatedAt=prior.pointedUpdatedAt}
+      else if(Number(t.debitedAmount||0)>=Number(t.amount||0)||Number(prior.debitedAmount||0)>=Number(prior.amount||0)) merged.debitedAmount=Math.max(Number(t.debitedAmount||0),Number(prior.debitedAmount||0));
+      map.set(key,merged);
+    }
     remote.transactions=[...map.values()];
     remote.months={...(incoming.months||{}),...(local.months||{})};
     remote.settings={...(incoming.settings||{}),...(local.settings||{})};
