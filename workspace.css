@@ -11,7 +11,7 @@
 .mc-form label{display:grid;gap:5px;font-size:.86rem;color:#b9d9ec}.mc-form input,.mc-form select,#mcList input,#mcList select{min-width:0;background:#041a2d;color:white;border:1px solid #326384;border-radius:9px;padding:10px;font:inherit}
 #mcAmount{font-size:1.9rem;font-weight:700;width:100%}.mc-btn,.mc-chip{border:1px solid #326384;border-radius:9px;background:#0a3656;color:#eaf7ff;padding:9px 12px;font:inherit;cursor:pointer}.mc-btn.primary,.mc-chip.active{background:#087eb6;border-color:#59caff;color:white}.mc-chip{padding:7px 10px;font-size:.8rem}
 .mc-actions{position:sticky;bottom:0;background:#06233b;padding:10px 0;z-index:2}.mc-actions button{flex:1}
-#mcList{padding:12px;margin:12px 0}.mc-tools{position:sticky;top:56px;background:#06233b;z-index:5;padding:8px 0}.mc-tools input[type=search]{flex:1;min-width:120px}.mc-tools label{font-size:.82rem}
+#mcList{padding:12px;margin:12px 0}.mc-tools{position:relative;background:#06233b;padding:8px 0}.mc-tools input[type=search]{flex:1;min-width:120px}.mc-tools label{font-size:.82rem}
 #mcViewport{max-height:min(62vh,600px);overflow:auto;position:relative;overflow-anchor:none;border-top:1px solid var(--mc-line)}#mcSpace{position:relative}
 .mc-muted{color:#a6c8dd;font-size:.8rem}.mc-hidden{display:none!important}.mc-menu-buttons{display:grid;gap:8px;padding:16px}.mc-menu-buttons button{text-align:left}
 #mcStatus{font-size:.75rem;color:#9ac8e2}#mcMonthSelect{max-width:145px;background:#06233b;color:white;border:1px solid #326384;border-radius:8px;padding:6px}
