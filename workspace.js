@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const VERSION='0.5.64', PREF='mes-comptes-express-preferences-v1', ROW=58;
+const VERSION='0.5.65', PREF='mes-comptes-express-preferences-v1', ROW=58;
 const el=id=>document.getElementById(id);
 const make=(tag,attrs={},txt='')=>{const n=document.createElement(tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(txt)n.textContent=txt;return n};
 function pageConfirm(message){return new Promise(resolve=>{let d=document.getElementById('mcPageConfirm');if(!d){d=make('dialog',{id:'mcPageConfirm'});d.innerHTML='<form method="dialog" class="mc-form"><strong id="mcConfirmText"></strong><div class="mc-actions"><button value="cancel" class="mc-btn">Annuler</button><button value="ok" class="mc-btn primary">Confirmer</button></div></form>';document.body.append(d)}el('mcConfirmText').textContent=message;d.returnValue='cancel';d.onclose=()=>resolve(d.returnValue==='ok');d.showModal()})}
@@ -75,7 +75,7 @@ panel.innerHTML=`<div class="mc-tools"><input id="mcSearch" type="search" placeh
 <div id="mcEmpty" class="mc-muted" hidden>Aucune opération ne correspond aux filtres. Efface les filtres pour tout afficher.</div>
 <div id="mcViewport"><div id="mcSpace"></div></div>`;
 document.querySelector('#accountsView .grid').before(panel);
-const v=el('mcViewport'),space=el('mcSpace'), selected=new Set();
+const v=el('mcViewport'),space=el('mcSpace'), selected=new Set();let pageSize=60;const more=make('button',{class:'mc-btn',type:'button',id:'mcMore'},'Voir plus');more.hidden=true;panel.append(more);more.onclick=()=>{pageSize+=60;draw();updateMore()};function updateMore(){more.hidden=rows.length<=pageSize;more.textContent=more.hidden?'Voir plus':`Voir plus (${Math.min(60,rows.length-pageSize)} restantes)`}
 let rows=[],frame=0,lastSignature='';function updateBankBulkLabel(){if(typeof bankBulk==='undefined')return;const eligible=[...selected].map(id=>rows.find(t=>t.id===id)).filter(t=>t&&!isPaid(t)&&!t.bankSeen);if(!eligible.length){bankBulk.textContent='Coche des lignes puis marque affichées banque';bankBulk.disabled=true}else{bankBulk.textContent=`Marquer affichées banque (${eligible.length}) · ${euro.format(eligible.reduce((s,t)=>s+Number(t.amount||0),0))}`;bankBulk.disabled=false}}
 const bankBulk=make('button',{class:'mc-btn',type:'button',id:'mcBankBulk'},'Marquer affichées banque (0)');el('mcBulk').after(bankBulk);
 [...cat.options].map(o=>o.value).forEach(c=>el('mcFilterCat').append(make('option',{value:c},c)));
@@ -94,10 +94,10 @@ function refresh(reset=false){
  const valid=new Set(rows.map(t=>t.id));for(const id of selected)if(!valid.has(id))selected.delete(id);
  el('mcCount').textContent=rows.length+' résultat(s) · '+selected.size+' sélectionné(s)';if(typeof bankBulk!=='undefined')updateBankBulkLabel();
  el('mcEmpty').hidden=!!rows.length;v.hidden=!rows.length;space.style.height='auto';
- if(reset)v.scrollTop=0;draw();
+ if(reset){v.scrollTop=0;pageSize=60}draw();updateMore();
 }
 function draw(){
- const start=0,end=rows.length;
+ const start=0,end=Math.min(rows.length,pageSize);
  const frag=document.createDocumentFragment();
  for(let i=start;i<end;i++){
   const t=rows[i],paid=isPaid(t),r=make('div',{class:'mc-row'+(paid?' paid':'')});r.style.top='';
@@ -152,7 +152,7 @@ el('mcEditForm').onsubmit=e=>{e.preventDefault();const t=editTarget,n=num(el('mc
 };
 const menu=make('dialog',{id:'mcMenu'});menu.innerHTML=`<div class="mc-menu-buttons"><div class="mc-head"><strong>Plus</strong><button class="mc-btn" id="mcMenuClose">✕</button></div>
 <button class="mc-btn" id="mcSettings">Réglages cartes différées</button><button class="mc-btn" id="mcBackup">Exporter sauvegarde</button>
-<button class="mc-btn" id="mcRestore">Importer sauvegarde</button><button class="mc-btn" id="mcSync">Synchronisation</button><span class="mc-muted">Mes Comptes V0.5.64</span></div>`;document.body.append(menu);
+<button class="mc-btn" id="mcRestore">Importer sauvegarde</button><button class="mc-btn" id="mcSync">Synchronisation</button><span class="mc-muted">Mes Comptes V0.5.65</span></div>`;document.body.append(menu);
 el('bottomSettings').onclick=()=>menu.showModal();el('sideSettings').onclick=()=>menu.showModal();
 el('mcMenuClose').onclick=()=>menu.close();
 el('mcSettings').onclick=()=>{menu.close();el('settings').click()};
