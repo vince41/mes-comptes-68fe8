@@ -27,3 +27,6 @@ body:not([data-view="accounts"]) .finance-hero{display:none!important}
 
 /* Récapitulatif opérations */
 #mcOpsRecap{display:grid;gap:8px;margin:0 0 12px;padding:10px;border:1px solid #2577a5;border-radius:14px;background:linear-gradient(145deg,#062f50,#031d34);overflow:hidden}.mc-recap-title{font-weight:850;color:#d9f3ff;font-size:.86rem}.mc-recap-card{display:grid;gap:5px;padding:8px;border:1px solid #1d5e86;border-radius:10px}.mc-recap-card>strong{color:#fff}.mc-recap-card>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.mc-recap-card span{font-size:.64rem;color:#acd0e5;min-width:0}.mc-recap-card span strong{display:block;color:#fff;font-size:.82rem;margin-top:2px;white-space:nowrap}@media(max-width:430px){.mc-recap-card>div{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Header fixe : contenu jamais sous le bandeau */
+.shell{padding-top:calc(78px + env(safe-area-inset-top))}@media(max-width:700px){.shell{padding-top:calc(72px + env(safe-area-inset-top))}}
