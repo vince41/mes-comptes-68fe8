@@ -270,7 +270,7 @@ let deferredInstallPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstallPrompt=e;for(const id of ['installApp','installAppSide']){const el=$(id);if(el)el.hidden=false}});
 async function installPwa(){if(!deferredInstallPrompt){alert('Sur Android : ouvre le menu Chrome puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».');return}deferredInstallPrompt.prompt();await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;for(const id of ['installApp','installAppSide']){const el=$(id);if(el)el.hidden=true}}
 for(const id of ['installApp','installAppSide']){const el=$(id);if(el)el.onclick=installPwa}
-if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=0.5.67').catch(()=>{}))}
 function activateVisualNav(view){document.querySelectorAll('[data-nav-view]').forEach(b=>b.classList.toggle('active',b.dataset.navView===view));document.querySelectorAll('.bottom-link').forEach(b=>b.classList.toggle('active',b.dataset.navView===view))}
 document.querySelectorAll('[data-nav-view]').forEach(b=>b.addEventListener('click',()=>{setView(b.dataset.navView);activateVisualNav(b.dataset.navView);window.scrollTo({top:0,behavior:'smooth'})}));
 document.querySelectorAll('[data-owner-jump]').forEach(b=>b.addEventListener('click',()=>{setView('accounts');activateVisualNav('accounts');filterOwner=b.dataset.ownerJump;document.querySelectorAll('.filter-btn').forEach(x=>x.classList.toggle('active',x.dataset.owner===filterOwner));render();document.querySelector('.filters')?.scrollIntoView({behavior:'smooth',block:'center'})}));
@@ -278,19 +278,19 @@ $('sideSettings').onclick=()=>$('settings').click();$('bottomSettings').onclick=
 
 render();</script>
 <link rel="stylesheet" href="workspace.css">
-<script src="bankflow.js"></script>
-<script src="occurrenceguard.js"></script>
-<script src="editfix.js"></script>
-<script src="grouping.js"></script>
-<script src="automation.js"></script>
-<script src="categorymemory.js"></script>
-<script src="categorysync.js"></script>
-<script src="projectionedit.js"></script>
-<script src="paymentmodel.js"></script>
-<script src="savingsledger.js"></script>
-<script src="creditseries.js"></script>
-<script src="realtimesync.js"></script>
-<script src="forecast-v0534.js"></script>
-<script src="operationguard.js"></script>
-<script src="workspace.js"></script>
+<script src="bankflow.js?v=0.5.67"></script>
+<script src="occurrenceguard.js?v=0.5.67"></script>
+<script src="editfix.js?v=0.5.67"></script>
+<script src="grouping.js?v=0.5.67"></script>
+<script src="automation.js?v=0.5.67"></script>
+<script src="categorymemory.js?v=0.5.67"></script>
+<script src="categorysync.js?v=0.5.67"></script>
+<script src="projectionedit.js?v=0.5.67"></script>
+<script src="paymentmodel.js?v=0.5.67"></script>
+<script src="savingsledger.js?v=0.5.67"></script>
+<script src="creditseries.js?v=0.5.67"></script>
+<script src="realtimesync.js?v=0.5.67"></script>
+<script src="forecast-v0534.js?v=0.5.67"></script>
+<script src="operationguard.js?v=0.5.67"></script>
+<script src="workspace.js?v=0.5.67"></script>
 </body></html>
