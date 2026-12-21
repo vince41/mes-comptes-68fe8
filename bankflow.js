@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const BANKFLOW_VERSION='0.5.52';
+const BANKFLOW_VERSION='0.5.53';
 const oldDefaultState=defaultState;
 const oldNormalizeState=normalizeState;
 const oldSummary=summary;
@@ -121,9 +121,9 @@ function ensureBankReconciliation(){
   const name=source==='card_lili'?'Carte Lili':'Carte Vincent', rec=bankRec(m,source),rows=recRows(m,source);
   const bank=Number(rec.bankTotal||0),matched=round(sum(rows.filter(t=>t.bankSeen),t=>Number(t.bankAmount!=null?t.bankAmount:t.amount||0))),entered=round(sum(rows,t=>Number(t.amount||0))),gap=round(bank-matched),pending=round(entered-matched);
   const future=round(sum((state.transactions||[]).filter(t=>t.type==='expense'&&isDeferred(t)&&Number(t.installmentCount||0)>1&&String(t.month||'')>m&&((source==='card_lili'&&String(t.cardOwner||t.owner)==='Lili')||(source==='card_vincent'&&String(t.cardOwner||t.owner)!=='Lili'))),t=>Number(t.amount||0)));
-  return `<div class="bank-rec-block"><strong>${name}</strong><label>Encours exact affiché par la banque (€)<input data-bank-total="${source}" inputmode="decimal" value="${bank?String(bank).replace('.',','):''}" placeholder="Ex. 184,32"></label><div class="bank-rec-grid"><span class="bank-rec-primary">Où j’en suis — total engagé<strong>${euro.format(entered)}</strong></span><span class="bank-rec-primary">Déjà passé / affiché banque<strong>${euro.format(matched)}</strong></span><span>Écart à retrouver<strong>${euro.format(gap)}</strong></span><span>En cours non rapproché<strong>${euro.format(pending)}</strong></span><span>4× futures (séparées)<strong>${euro.format(future)}</strong></span></div></div>`;
+  return `<div class="bank-rec-block"><strong>${name}</strong><label>Encours exact affiché par la banque (€)<input data-bank-total="${source}" inputmode="decimal" value="${bank?String(bank).replace('.',','):''}" placeholder="Ex. 184,32"></label><div class="bank-rec-grid"><span class="bank-rec-primary">Futur total — tout engagé<strong>${euro.format(entered)}</strong></span><span class="bank-rec-primary">Affiché banque maintenant<strong>${euro.format(matched)}</strong></span><span>Écart à retrouver<strong>${euro.format(gap)}</strong></span><span>En attente d’affichage<strong>${euro.format(pending)}</strong></span><span>Échéances 4× futures (à part)<strong>${euro.format(future)}</strong></span></div></div>`;
  }).join('');
- sec.innerHTML=`<div class="bank-rec-head"><strong>Rapprochement bancaire — ${monthLabel(m)}</strong><small><b>Où j’en suis</b> = tout ce qui est déjà noté/engagé. <b>Déjà passé / affiché banque</b> = ce que tu peux pointer maintenant. Les échéances futures ne sont jamais incluses dans le total du mois.</small></div>${blocks}`;
+ sec.innerHTML=`<div class="bank-rec-head"><strong>Rapprochement bancaire — ${monthLabel(m)}</strong><small><b>Affiché banque maintenant</b> = déjà visible sur la banque. <b>En attente d’affichage</b> = noté mais pas encore visible. <b>Futur total</b> = affiché + en attente. Les échéances 4× futures restent séparées.</small></div>${blocks}`;
  sec.querySelectorAll('[data-bank-total]').forEach(input=>input.onchange=()=>{const r=bankRec(m,input.dataset.bankTotal);const n=Number(String(input.value).replace(',','.'));r.bankTotal=Number.isFinite(n)&&n>=0?round(n):0;save();ensureBankReconciliation()});
 }
 function textOf(el,txt){if(el)el.textContent=txt;}
