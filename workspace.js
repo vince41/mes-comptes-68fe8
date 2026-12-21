@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const VERSION='0.5.57', PREF='mes-comptes-express-preferences-v1', ROW=58;
+const VERSION='0.5.58', PREF='mes-comptes-express-preferences-v1', ROW=58;
 const el=id=>document.getElementById(id);
 const make=(tag,attrs={},txt='')=>{const n=document.createElement(tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(txt)n.textContent=txt;return n};
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -75,7 +75,7 @@ panel.innerHTML=`<div class="mc-tools"><input id="mcSearch" type="search" placeh
 <div id="mcViewport"><div id="mcSpace"></div></div>`;
 document.querySelector('#accountsView .grid').before(panel);
 const v=el('mcViewport'),space=el('mcSpace'), selected=new Set();
-let rows=[],frame=0,lastSignature='';
+let rows=[],frame=0,lastSignature='';\nconst bankBulk=make('button',{class:'mc-btn',type:'button',id:'mcBankBulk'},'Marquer affichées banque (0)');el('mcBulk').after(bankBulk);
 [...cat.options].map(o=>o.value).forEach(c=>el('mcFilterCat').append(make('option',{value:c},c)));
 function isPaid(t){return t.type==='income'?t.incomeStatus==='received':expenseRemaining(t)<=0}
 function matches(t,q){
@@ -90,7 +90,7 @@ function refresh(reset=false){
  rows=base.filter(t=>(t.type==='expense'||t.type==='income')&&(!pending||!isPaid(t))&&(!owner||(t.type==='expense'&&sourceOf(t)===owner))&&(!c||t.category===c)&&matches(t,q))
  .sort((a,b)=>(b.month||'').localeCompare(a.month||'')||(b.date||'').localeCompare(a.date||'')||String(a.label).localeCompare(String(b.label)));
  const valid=new Set(rows.map(t=>t.id));for(const id of selected)if(!valid.has(id))selected.delete(id);
- el('mcCount').textContent=rows.length+' résultat(s) · '+selected.size+' sélectionné(s)';
+ el('mcCount').textContent=rows.length+' résultat(s) · '+selected.size+' sélectionné(s)';if(typeof bankBulk!=='undefined'){const eligible=[...selected].map(id=>rows.find(t=>t.id===id)).filter(t=>t&&!isPaid(t)&&!t.bankSeen);bankBulk.textContent=`Marquer affichées banque (${eligible.length}) · ${euro.format(eligible.reduce((s,t)=>s+Number(t.amount||0),0))}`;}
  el('mcEmpty').hidden=!!rows.length;v.hidden=!rows.length;space.style.height=(rows.length*ROW)+'px';
  if(reset)v.scrollTop=0;draw();
 }
@@ -106,7 +106,7 @@ function draw(){
   const point=make('button',{class:'mc-btn',type:'button','aria-label':paid?'Annuler le pointage':'Pointer'},paid?'Pointé ✓':'Pointer');point.disabled=!!t.projected;
   point.onclick=()=>{if(toggle(t))changed()};
   const bankVisible=isPaid(t)||t.bankSeen===true;const bank=make('button',{class:'mc-btn '+(bankVisible?'bank-seen':'bank-not-seen'),type:'button','aria-label':bankVisible?'Annuler l’affichage banque':'Marquer affiché à la banque'},bankVisible?'Affiché banque ✓':'Pas encore affiché banque');bank.style.cssText=bankVisible?'background:#176b3a;color:#fff;border-color:#42b878;font-weight:800':'background:#6b7280;color:#fff;border-color:#aeb4bd;font-weight:700';bank.disabled=!!t.projected||isPaid(t);
-  bank.onclick=()=>{if(isPaid(t))return;if(t.bankSeen){t.bankSeen=false;delete t.bankAmount;t.bankSeenAt='';changed();return}const raw=prompt('Montant exact affiché par la banque pour cette opération :',String(t.amount).replace('.',','));if(raw===null)return;const n=num(raw);if(!Number.isFinite(n)||n<0){alert('Montant bancaire invalide.');return}t.bankSeen=true;t.bankAmount=round(n);t.bankSeenAt=new Date().toISOString();changed()};
+  bank.onclick=()=>{if(isPaid(t))return;if(t.bankSeen){t.bankSeen=false;delete t.bankAmount;t.bankSeenAt='';changed();return}const n=Number(t.amount||0);if(!Number.isFinite(n)||n<0)return;t.bankSeen=true;t.bankAmount=round(n);t.bankSeenAt=new Date().toISOString();changed()};
   const edit=make('button',{class:'mc-btn',type:'button','aria-label':'Modifier'},'✎');edit.onclick=()=>quickEdit(t); const remove=make('button',{class:'mc-btn danger',type:'button','aria-label':'Supprimer'},'Supprimer');remove.onclick=()=>removeTransaction(t);
   r.append(check,text,money,bank,point,edit,remove);frag.append(r);
  }
@@ -121,9 +121,9 @@ function toggle(t){
  }
  t.debitedAmount=isPaid(t)?0:Number(t.amount);return true;
 }
-function removeTransaction(t){if(!t||!confirm(`Supprimer définitivement « ${t.label||'cette opération'} » ?`))return;state.transactions=(state.transactions||[]).filter(x=>x.id!==t.id);state.deletedTransactionIds=Array.isArray(state.deletedTransactionIds)?state.deletedTransactionIds:[];if(!state.deletedTransactionIds.includes(t.id))state.deletedTransactionIds.push(t.id);save();refresh();document.dispatchEvent(new CustomEvent('mc:changed'));}
+function removeTransaction(t){if(!t||!confirm(`Supprimer définitivement « ${t.label||'cette opération'} » ?`))return;state.transactions=(state.transactions||[]).filter(x=>x.id!==t.id);state.deletedTransactionIds=Array.isArray(state.deletedTransactionIds)?state.deletedTransactionIds:[];if(!state.deletedTransactionIds.includes(t.id))state.deletedTransactionIds.push(t.id);state.operationTombstones=Array.isArray(state.operationTombstones)?state.operationTombstones:[];if(!state.operationTombstones.some(x=>String(x.id)===String(t.id)))state.operationTombstones.push({id:String(t.id),signature:String(t.id),at:new Date().toISOString()});try{localStorage.setItem('mes-comptes-deletion-journal-v1',JSON.stringify(state.operationTombstones))}catch{};save();refresh();document.dispatchEvent(new CustomEvent('mc:changed'));}
 function changed(){const y=v.scrollTop,outer=window.scrollY;save();refresh();document.dispatchEvent(new CustomEvent('mc:changed'));v.scrollTop=y;window.scrollTo(0,outer)}
-el('mcBulk').onclick=()=>{if(!selected.size){alert('Sélectionne les opérations à pointer.');return}
+bankBulk.onclick=()=>{const eligible=[...selected].map(id=>rows.find(t=>t.id===id)).filter(t=>t&&!isPaid(t)&&!t.bankSeen);if(!eligible.length){alert('Sélectionne des opérations non pointées et non affichées banque.');return}const total=eligible.reduce((s,t)=>s+Number(t.amount||0),0);if(!confirm(`Marquer ${eligible.length} opération(s) comme affichées banque pour ${euro.format(total)} ?`))return;for(const t of eligible){t.bankSeen=true;t.bankAmount=round(Number(t.amount||0));t.bankSeenAt=new Date().toISOString()}selected.clear();changed()};\nel('mcBulk').onclick=()=>{if(!selected.size){alert('Sélectionne les opérations à pointer.');return}
  if(!confirm('Pointer les opérations sélectionnées ? Les opérations à plusieurs passages seront ignorées.'))return;
  let n=0,skip=0;for(const t of state.transactions){if(!selected.has(t.id)||isPaid(t))continue;if(Number(t.debitPartCount||1)>1||Array.isArray(t.debitParts)&&t.debitParts.length){skip++;continue}if(toggle(t))n++}
  selected.clear();changed();if(skip)alert(skip+' opération(s) à plusieurs passages à pointer en détail.');
@@ -149,7 +149,7 @@ el('mcEditForm').onsubmit=e=>{e.preventDefault();const t=editTarget,n=num(el('mc
 };
 const menu=make('dialog',{id:'mcMenu'});menu.innerHTML=`<div class="mc-menu-buttons"><div class="mc-head"><strong>Plus</strong><button class="mc-btn" id="mcMenuClose">✕</button></div>
 <button class="mc-btn" id="mcSettings">Réglages cartes différées</button><button class="mc-btn" id="mcBackup">Exporter sauvegarde</button>
-<button class="mc-btn" id="mcRestore">Importer sauvegarde</button><button class="mc-btn" id="mcSync">Synchronisation</button><span class="mc-muted">Mes Comptes V0.5.57</span></div>`;document.body.append(menu);
+<button class="mc-btn" id="mcRestore">Importer sauvegarde</button><button class="mc-btn" id="mcSync">Synchronisation</button><span class="mc-muted">Mes Comptes V0.5.58</span></div>`;document.body.append(menu);
 el('bottomSettings').onclick=()=>menu.showModal();el('sideSettings').onclick=()=>menu.showModal();
 el('mcMenuClose').onclick=()=>menu.close();
 el('mcSettings').onclick=()=>{menu.close();el('settings').click()};
