@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const VERSION='0.5.70', PREF='mes-comptes-express-preferences-v1', ROW=58;
+const VERSION='0.5.71', PREF='mes-comptes-express-preferences-v1', ROW=58;
 const el=id=>document.getElementById(id);
 const make=(tag,attrs={},txt='')=>{const n=document.createElement(tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(txt)n.textContent=txt;return n};
 function pageConfirm(message){return new Promise(resolve=>{let d=document.getElementById('mcPageConfirm');if(!d){d=make('dialog',{id:'mcPageConfirm'});d.innerHTML='<form method="dialog" class="mc-form"><strong id="mcConfirmText"></strong><div class="mc-actions"><button value="cancel" class="mc-btn">Annuler</button><button value="ok" class="mc-btn primary">Confirmer</button></div></form>';document.body.append(d)}el('mcConfirmText').textContent=message;d.returnValue='cancel';d.onclose=()=>resolve(d.returnValue==='ok');d.showModal()})}
@@ -75,6 +75,10 @@ panel.innerHTML=`<div class="mc-tools"><input id="mcSearch" type="search" placeh
 <div id="mcEmpty" class="mc-muted" hidden>Aucune opération ne correspond aux filtres. Efface les filtres pour tout afficher.</div>
 <div id="mcViewport"><div id="mcSpace"></div></div>`;
 document.querySelector('#accountsView .grid').before(panel);
+const opsRecap=make('section',{id:'mcOpsRecap',class:'mc-card'});panel.before(opsRecap);
+function opsBankVisible(t){return t.bankSeen===true||isPaid(t)}
+function updateOpsRecap(){const m=state.currentMonth||today().slice(0,7);const sources=[['card_vincent','Carte Vincent'],['card_lili','Carte Lili']];opsRecap.innerHTML='<div class="mc-recap-title">Récapitulatif des cartes différées — '+monthLabel(m)+'</div>'+sources.map(([src,name])=>{const rows=effectiveTransactions(m).filter(t=>t.type==='expense'&&!t.projected&&sourceOf(t)===src);const shown=rows.filter(opsBankVisible).reduce((s,t)=>s+Number(t.bankAmount??t.amount||0),0),pending=rows.filter(t=>!opsBankVisible(t)).reduce((s,t)=>s+Number(t.amount||0),0),future=shown+pending,bank=Number(state.bankReconciliation?.[m]?.[src]?.bankTotal||0),gap=Math.max(0,bank-shown);return '<div class="mc-recap-card"><strong>'+name+'</strong><div><span>Actuel affiché banque<strong>'+euro.format(shown)+'</strong></span><span>En attente<strong>'+euro.format(pending)+'</strong></span><span>Futur<strong>'+euro.format(future)+'</strong></span><span>Écart<strong>'+euro.format(gap)+'</strong></span></div></div>'}).join('')}
+updateOpsRecap();
 const v=el('mcViewport'),space=el('mcSpace'), selected=new Set();let pageSize=60;const more=make('button',{class:'mc-btn',type:'button',id:'mcMore'},'Voir plus');more.hidden=true;panel.append(more);more.onclick=()=>{pageSize+=60;draw();updateMore()};function updateMore(){more.hidden=rows.length<=pageSize;more.textContent=more.hidden?'Voir plus':`Voir plus (${Math.min(60,rows.length-pageSize)} restantes)`}
 let rows=[],frame=0,lastSignature='';function updateBankBulkLabel(){if(typeof bankBulk==='undefined')return;const eligible=[...selected].map(id=>rows.find(t=>t.id===id)).filter(t=>t&&!isPaid(t)&&!t.bankSeen);if(!eligible.length){bankBulk.textContent='Coche des lignes puis marque affichées banque';bankBulk.disabled=true}else{bankBulk.textContent=`Marquer affichées banque (${eligible.length}) · ${euro.format(eligible.reduce((s,t)=>s+Number(t.amount||0),0))}`;bankBulk.disabled=false}}
 const bankBulk=make('button',{class:'mc-btn',type:'button',id:'mcBankBulk'},'Marquer affichées banque (0)');el('mcBulk').after(bankBulk);
@@ -92,7 +96,7 @@ function refresh(reset=false){
  rows=base.filter(t=>(t.type==='expense'||t.type==='income')&&(!pending||!isPaid(t))&&(!owner||(t.type==='expense'&&sourceOf(t)===owner))&&(!c||t.category===c)&&matches(t,q))
  .sort((a,b)=>(b.month||'').localeCompare(a.month||'')||(b.date||'').localeCompare(a.date||'')||String(a.label).localeCompare(String(b.label)));
  const valid=new Set(rows.map(t=>t.id));for(const id of selected)if(!valid.has(id))selected.delete(id);
- el('mcCount').textContent=rows.length+' résultat(s) · '+selected.size+' sélectionné(s)';if(typeof bankBulk!=='undefined')updateBankBulkLabel();
+ el('mcCount').textContent=rows.length+' résultat(s) · '+selected.size+' sélectionné(s)';updateOpsRecap();if(typeof bankBulk!=='undefined')updateBankBulkLabel();
  el('mcEmpty').hidden=!!rows.length;v.hidden=!rows.length;space.style.height='auto';
  if(reset){v.scrollTop=0;pageSize=60}draw();updateMore();
 }
