@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const VERSION='0.5.49', PREF='mes-comptes-express-preferences-v1', ROW=58;
+const VERSION='0.5.50', PREF='mes-comptes-express-preferences-v1', ROW=58;
 const el=id=>document.getElementById(id);
 const make=(tag,attrs={},txt='')=>{const n=document.createElement(tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(txt)n.textContent=txt;return n};
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -105,8 +105,10 @@ function draw(){
   const money=make('span',{class:'mc-money'},euro.format(Number(t.amount)||0));
   const point=make('button',{class:'mc-btn',type:'button','aria-label':paid?'Annuler le pointage':'Pointer'},paid?'↩':'✓');point.disabled=!!t.projected;
   point.onclick=()=>{if(toggle(t))changed()};
+  const bank=make('button',{class:'mc-btn',type:'button','aria-label':t.bankSeen?'Annuler le rapprochement banque':'Vue banque'},t.bankSeen?'Banque ✓':'Banque');bank.disabled=!!t.projected;
+  bank.onclick=()=>{if(t.bankSeen){t.bankSeen=false;delete t.bankAmount;t.bankSeenAt='';changed();return}const raw=prompt('Montant exact affiché par la banque pour cette opération :',String(t.amount).replace('.',','));if(raw===null)return;const n=num(raw);if(!Number.isFinite(n)||n<0){alert('Montant bancaire invalide.');return}t.bankSeen=true;t.bankAmount=round(n);t.bankSeenAt=new Date().toISOString();changed()};
   const edit=make('button',{class:'mc-btn',type:'button','aria-label':'Modifier'},'✎');edit.onclick=()=>quickEdit(t);
-  r.append(check,text,money,point,edit);frag.append(r);
+  r.append(check,text,money,bank,point,edit);frag.append(r);
  }
  space.replaceChildren(frag);
 }

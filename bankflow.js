@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const BANKFLOW_VERSION='0.5.45';
+const BANKFLOW_VERSION='0.5.50';
 const oldDefaultState=defaultState;
 const oldNormalizeState=normalizeState;
 const oldSummary=summary;
@@ -109,6 +109,23 @@ function updateDeferredCard(){
     btn.disabled=true; btn.textContent='✓ CB différées déjà validées';
   }
 }
+function reconciliationStore(){state.bankReconciliation=state.bankReconciliation||{};return state.bankReconciliation;}
+function bankRec(m,source){const all=reconciliationStore();all[m]=all[m]||{};all[m][source]=all[m][source]||{};return all[m][source];}
+function recRows(m,source){return effectiveTransactions(m).filter(t=>t.type==='expense'&&isDeferred(t)&&((source==='card_lili'&&String(t.cardOwner||t.owner)==='Lili')||(source==='card_vincent'&&String(t.cardOwner||t.owner)!=='Lili'))&&!t.projected);}
+function ensureBankReconciliation(){
+ let css=document.getElementById('bankRecStyle');if(!css){css=document.createElement('style');css.id='bankRecStyle';css.textContent='#bankReconciliation{margin:12px 0;padding:14px;display:grid;gap:12px;background:#082f50;border:1px solid #2d6b97;border-radius:16px}.bank-rec-head{display:grid;gap:4px}.bank-rec-head small{color:#b9d9ec}.bank-rec-block{display:grid;gap:8px;padding:10px;border:1px solid #276f9e;border-radius:12px;background:#061f35}.bank-rec-block label{display:grid;gap:5px;color:#d9f3ff;font-size:.82rem}.bank-rec-block input{padding:9px;border-radius:8px;border:1px solid #2d6b97;background:#031827;color:#fff;font-weight:800}.bank-rec-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.bank-rec-grid span{font-size:.72rem;color:#acd0e5}.bank-rec-grid strong{display:block;color:#fff;font-size:.9rem;margin-top:3px}@media(max-width:700px){.bank-rec-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}';document.head.append(css)}
+ let sec=document.getElementById('bankReconciliation');if(!sec){sec=document.createElement('section');sec.id='bankReconciliation';sec.className='card';const anchor=document.querySelector('.deferred-batch.card')||document.querySelector('.person-card.card');if(anchor)anchor.insertAdjacentElement('afterend',sec);}
+ if(!sec)return;
+ const m=state.currentMonth||calendarMonth();
+ const blocks=['card_vincent','card_lili'].map(source=>{
+  const name=source==='card_lili'?'Carte Lili':'Carte Vincent', rec=bankRec(m,source),rows=recRows(m,source);
+  const bank=Number(rec.bankTotal||0),matched=round(sum(rows.filter(t=>t.bankSeen),t=>Number(t.bankAmount!=null?t.bankAmount:t.amount||0))),entered=round(sum(rows,t=>Number(t.amount||0))),gap=round(bank-matched),pending=round(entered-matched);
+  const future=round(sum((state.transactions||[]).filter(t=>t.type==='expense'&&isDeferred(t)&&Number(t.installmentCount||0)>1&&String(t.month||'')>m&&((source==='card_lili'&&String(t.cardOwner||t.owner)==='Lili')||(source==='card_vincent'&&String(t.cardOwner||t.owner)!=='Lili'))),t=>Number(t.amount||0)));
+  return `<div class="bank-rec-block"><strong>${name}</strong><label>Encours exact affiché par la banque (€)<input data-bank-total="${source}" inputmode="decimal" value="${bank?String(bank).replace('.',','):''}" placeholder="Ex. 184,32"></label><div class="bank-rec-grid"><span>Rapproché banque<strong>${euro.format(matched)}</strong></span><span>Écart à retrouver<strong>${euro.format(gap)}</strong></span><span>En cours non rapproché<strong>${euro.format(pending)}</strong></span><span>4× futures (séparées)<strong>${euro.format(future)}</strong></span></div></div>`;
+ }).join('');
+ sec.innerHTML=`<div class="bank-rec-head"><strong>Rapprochement bancaire — ${monthLabel(m)}</strong><small>Vue banque et pointage définitif sont séparés. Les échéances futures ne sont pas incluses dans l’encours.</small></div>${blocks}`;
+ sec.querySelectorAll('[data-bank-total]').forEach(input=>input.onchange=()=>{const r=bankRec(m,input.dataset.bankTotal);const n=Number(String(input.value).replace(',','.'));r.bankTotal=Number.isFinite(n)&&n>=0?round(n):0;save();ensureBankReconciliation()});
+}
 function textOf(el,txt){if(el)el.textContent=txt;}
 function patchLabels(){
   document.title=`Mes Comptes · V${BANKFLOW_VERSION}`;
@@ -127,7 +144,7 @@ function patchLabels(){
 }
 function importFix(){const b=document.getElementById('importBtn'),f=document.getElementById('importFile');if(!b||!f)return;b.style.display='inline-flex';b.disabled=false;b.textContent=state.transactions?.some(t=>t.source==='LibreOffice')?'Mettre à jour mon historique':'Charger mon historique privé';b.onclick=e=>{e.preventDefault();f.click();};}
 
-render=function(){oldRender();patchLabels();importFix();updateDeferredCard();};
+render=function(){oldRender();patchLabels();importFix();updateDeferredCard();ensureBankReconciliation();};
 
 document.body.addEventListener('click',e=>{
   const b=e.target.closest('[data-action="undoPassed"]');if(!b)return;
