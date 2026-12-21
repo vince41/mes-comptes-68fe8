@@ -1,12 +1,32 @@
 (function(){
 'use strict';
-const BANKFLOW_VERSION='0.5.53';
+const BANKFLOW_VERSION='0.5.54';
 const oldDefaultState=defaultState;
 const oldNormalizeState=normalizeState;
 const oldSummary=summary;
 const oldRender=render;
 const oldFixedProjectionTemplates=fixedProjectionTemplates;
 
+function legacyBankMatched(t){
+  if(!t||t.type!=='expense') return false;
+  const flags=['checked','cleared','reconciled','reconciledBank','bankDisplayed','bankMatched','pointed','pointedAtBank'];
+  if(flags.some(k=>t[k]===true||t[k]==='true'||t[k]===1)) return true;
+  const debited=Number(t.debitedAmount||0), amount=Number(t.amount||0);
+  return amount>0&&debited>=amount;
+}
+function migrateLegacyBankSeen(out){
+  if(!Array.isArray(out?.transactions)) return out;
+  for(const t of out.transactions){
+    if(t.type!=='expense') continue;
+    if(t.bankSeen===true) continue;
+    if(legacyBankMatched(t)){
+      t.bankSeen=true;
+      if(t.bankAmount==null&&Number.isFinite(Number(t.amount))) t.bankAmount=Number(t.amount);
+      if(!t.bankSeenAt) t.bankSeenAt=t.pointedAt||t.clearedAt||t.reconciledAt||null;
+    }
+  }
+  return out;
+}
 function calendarMonth(){
   const d=new Date();
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
