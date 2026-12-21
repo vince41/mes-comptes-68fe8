@@ -30,3 +30,5 @@ body:not([data-view="accounts"]) .finance-hero{display:none!important}
 
 /* Header fixe : contenu jamais sous le bandeau */
 .shell{padding-top:calc(78px + env(safe-area-inset-top))}@media(max-width:700px){.shell{padding-top:calc(72px + env(safe-area-inset-top))}}
+
+.shell{padding-top:var(--mc-header-height,72px)!important}#mcList{scroll-margin-top:var(--mc-header-height,72px)}
